@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
+import ApkUpdater from 'cordova-plugin-apkupdater';
 import {
   Home, Clapperboard, Heart, MessageCircle, UserRound, Settings, Search, Plus,
   X, Check, Sparkles, SlidersHorizontal, Send, Video, Image as ImageIcon,
@@ -7,6 +10,7 @@ import {
   ChevronDown, Play, Camera, LoaderCircle, ShieldCheck, Bell, MoreHorizontal
 } from 'lucide-react';
 
+const BUILD_NUMBER = Number(import.meta.env.VITE_ANDROID_BUILD_NUMBER || 0);
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://hzxyminxnouaaoznhttz.supabase.co';
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_KFUROMEtqzvzCYj9Qd1Bqw_HMe3lpEM';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -26,6 +30,7 @@ function Avatar({src,name,size='md'}) {
 }
 function App() {
   const [session,setSession] = useState(null), [profile,setProfile] = useState(null), [tab,setTab] = useState('home');
+  const [updateRelease,setUpdateRelease] = useState(null), [downloadingUpdate,setDownloadingUpdate] = useState(false), [updateReady,setUpdateReady] = useState(false), [updateProgress,setUpdateProgress] = useState(0), [installPermissionNeeded,setInstallPermissionNeeded] = useState(false), [updateError,setUpdateError] = useState('');
   const [theme,setTheme] = useState(localStorage.getItem('tunilov-theme') || 'dark');
   const [intro,setIntro] = useState(!sessionStorage.getItem('tunilov-intro'));
   const [authMode,setAuthMode] = useState('welcome'), [email,setEmail] = useState(''), [phone,setPhone] = useState(''), [otp,setOtp] = useState('');
@@ -46,6 +51,47 @@ function App() {
   const notify = m => { setToast(m); window.setTimeout(()=>setToast(''),3000); };
   const fail = e => { setError(e?.message || String(e)); setBusy(false); };
   useEffect(()=>{ document.documentElement.dataset.theme=theme; localStorage.setItem('tunilov-theme',theme); },[theme]);
+  useEffect(()=>{
+    if(!Capacitor.isNativePlatform() || Capacitor.getPlatform()!=='android') return;
+    let disposed=false, listener;
+    const check=async()=>{
+      try{
+        if(!Number.isSafeInteger(BUILD_NUMBER)||BUILD_NUMBER<=0) return;
+        const response=await fetch('https://api.github.com/repos/adamhajkhlil/tunilov/releases?per_page=20',{cache:'no-store'});
+        if(!response.ok) throw new Error('Update service unavailable (HTTP '+response.status+').');
+        const releases=await response.json();
+        const candidates=(releases||[]).map(r=>({r,build:Number((r.tag_name||'').replace('tunilov-android-',''))})).filter(x=>Number.isSafeInteger(x.build)&&x.build>BUILD_NUMBER);
+        candidates.sort((a,b)=>b.build-a.build);
+        const latest=candidates.find(x=>(x.r.assets||[]).some(a=>a.name==='TUNILOV.apk'));
+        if(!disposed && latest){
+          const asset=latest.r.assets.find(a=>a.name==='TUNILOV.apk');
+          if(asset?.browser_download_url?.startsWith('https://github.com/')) setUpdateRelease({build:latest.build,downloadUrl:asset.browser_download_url});
+        }
+      }catch(e){console.warn('TUNILOV update check failed; app startup continues.',e);}
+    };
+    void check();
+    NativeApp.addListener('appStateChange',({isActive})=>{if(isActive&&!disposed)void check();}).then(l=>{if(disposed)void l.remove();else listener=l;}).catch(e=>console.warn('Update listener unavailable',e));
+    return()=>{disposed=true;if(listener)void listener.remove();};
+  },[]);
+  async function downloadUpdate(){
+    if(!updateRelease||downloadingUpdate||updateReady)return;
+    setUpdateError('');setInstallPermissionNeeded(false);setDownloadingUpdate(true);setUpdateProgress(0);
+    try{
+      await ApkUpdater.download(updateRelease.downloadUrl,{onDownloadProgress:({progress})=>setUpdateProgress(Math.max(0,Math.min(100,Math.round(progress))))});
+      setUpdateProgress(100);setUpdateReady(true);
+    }catch(e){setUpdateError(e?.message||'The update could not be downloaded. Please try again.');}
+    finally{setDownloadingUpdate(false);}
+  }
+  async function installUpdate(){
+    if(!updateReady)return;
+    setUpdateError('');setInstallPermissionNeeded(false);
+    try{
+      const allowed=await ApkUpdater.canRequestPackageInstalls();
+      if(!allowed){setInstallPermissionNeeded(true);await ApkUpdater.openInstallSetting();return;}
+      await ApkUpdater.install();
+    }catch(e){setUpdateError(e?.message||'Android could not start the installer. Please try again.');}
+  }
+
   useEffect(()=>{
     supabase.auth.getSession().then(({data})=>setSession(data.session));
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
@@ -168,6 +214,8 @@ function App() {
   const publicLinks=links.filter(l=>l.visible&&l.verified);
   const filteredReels=useMemo(()=>reels, [reels]);
   useEffect(()=>{ if(chatUser?.conversation_id){let cleanup;loadMessages(chatUser.conversation_id).then(c=>cleanup=c);return()=>cleanup?.();}},[chatUser?.conversation_id]);
+
+  if(updateRelease && Capacitor.isNativePlatform() && Capacitor.getPlatform()==='android') return <div className="update-gate"><div className="update-card"><div className="update-emblem">T</div><span className="kicker">TUNILOV UPDATE</span><h1>A new version is ready.</h1><p>Installed build {BUILD_NUMBER}. New build {updateRelease.build}. Update now to keep using the latest TUNILOV.</p><div className="update-progress"><div className="update-progress-head"><b>{updateReady?'Update downloaded':downloadingUpdate?'Downloading TUNILOV':'Ready to update'}</b><strong>{updateReady?'100%':downloadingUpdate?updateProgress+'%':''}</strong></div><div className="progress-track"><span style={{width:(updateReady?100:updateProgress)+'%'}}/></div><small>{updateReady?'The APK is downloaded and ready. Android will ask you to confirm installation.':downloadingUpdate?'Keep TUNILOV open while the update downloads.':'Download the update securely inside TUNILOV.'}</small></div><button className="gold-btn full" onClick={()=>void(updateReady?installUpdate():downloadUpdate())} disabled={downloadingUpdate}>{downloadingUpdate?'Downloading…':updateReady?'Install update':'Download update'}</button>{installPermissionNeeded&&<p className="update-warning">Allow TUNILOV to install unknown apps in Android settings, then return and tap Install update.</p>}{updateError&&<p className="error-msg">{updateError}</p>}<small className="update-foot">Your existing app and data are kept. Only Android’s final installation confirmation opens outside the app.</small></div></div>;
 
   if(intro) return <div className="intro-screen"><div className="intro-orbit orbit-one"/><div className="intro-orbit orbit-two"/><div className="intro-brand"><div className="intro-mark">T</div><div>TUNI<span>LOV</span></div><small>MEET · CONNECT · BELONG</small></div><div className="intro-line"/><button onClick={()=>{setIntro(false);sessionStorage.setItem('tunilov-intro','1')}}>Enter TUNILOV <ArrowRight size={17}/></button><div className="intro-caption">A new way to find your people.</div></div>;
 
