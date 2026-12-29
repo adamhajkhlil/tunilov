@@ -1,84 +1,194 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import {
-  Bell, Search, Plus, Heart, MessageCircle, Send, Bookmark, MoreHorizontal,
-  Home, Compass, Clapperboard, MessagesSquare, UserRound, Sparkles, Play,
-  Video, Phone, X, Check, ArrowUpRight, SlidersHorizontal, Image as ImageIcon,
-  Smile, Camera, ChevronRight, Flame, Users, Radio
+  Home, Clapperboard, Heart, MessageCircle, UserRound, Settings, Search, Plus,
+  X, Check, Sparkles, SlidersHorizontal, Send, Video, Image as ImageIcon,
+  Instagram, Phone, Link2, LogOut, Moon, Sun, ArrowLeft, ArrowRight, Star,
+  ChevronDown, Play, Camera, LoaderCircle, ShieldCheck, Bell, MoreHorizontal
 } from 'lucide-react';
 
-const people = [
-  { name: 'Maya', age: 24, city: 'Tunis', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&h=240&fit=crop', online: true },
-  { name: 'Youssef', age: 27, city: 'La Marsa', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&h=240&fit=crop', online: true },
-  { name: 'Ines', age: 23, city: 'Sousse', avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=240&h=240&fit=crop', online: false },
-  { name: 'Adam', age: 26, city: 'Tunis', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&h=240&fit=crop', online: true }
-];
-const posts = [
-  { id: 1, user: 'maya.m', name: 'Maya Mansour', avatar: people[0].avatar, place: 'Sidi Bou Said, Tunisia', time: '12 min ago', image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?w=1200&auto=format&fit=crop', caption: 'A little sunshine, a little sea, and no plans today. ☀️', likes: '2.4k', comments: 84, tag: 'For you' },
-  { id: 2, user: 'youssef.k', name: 'Youssef K.', avatar: people[1].avatar, place: 'La Marsa', time: '38 min ago', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200&auto=format&fit=crop', caption: 'Chasing the last light of the day.', likes: '986', comments: 32, tag: 'Following' },
-  { id: 3, user: 'ines.b', name: 'Ines Ben Ali', avatar: people[2].avatar, place: 'Hammamet', time: '1 hr ago', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&auto=format&fit=crop', caption: 'Weekend state of mind 🌊', likes: '1.8k', comments: 61, tag: 'For you' }
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://hzxyminxnouaaoznhttz.supabase.co';
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_KFUROMEtqzvzCYj9Qd1Bqw_HMe3lpEM';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const intents = ['Friendship', 'Dating', 'Marriage', 'Casual / for fun', 'Socializing', 'Activity partner'];
+const demoPeople = [
+  { id:'demo-maya', display_name:'Maya', city:'Tunis', avatar_url:'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600', bio:'Sea, coffee and spontaneous plans.', relationship_intents:['Friendship','Dating'] },
+  { id:'demo-youssef', display_name:'Youssef', city:'La Marsa', avatar_url:'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600', bio:'Music, good food and new places.', relationship_intents:['Dating','Socializing'] },
+  { id:'demo-ines', display_name:'Ines', city:'Sousse', avatar_url:'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=600', bio:'Looking for genuine connections.', relationship_intents:['Friendship','Marriage'] }
 ];
 const nav = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'discover', label: 'Discover', icon: Compass },
-  { id: 'reels', label: 'Reels', icon: Clapperboard },
-  { id: 'messages', label: 'Messages', icon: MessagesSquare },
-  { id: 'profile', label: 'Profile', icon: UserRound }
+  ['home','Home',Home], ['reels','Reels',Clapperboard], ['match','Matchmaking',Heart],
+  ['messages','Messages',MessageCircle], ['profile','Profile',UserRound], ['settings','Settings',Settings]
 ];
-
-function Avatar({ src, size = 'md', online = false }) {
-  return <span className={'avatar avatar-' + size}><img src={src} alt="" />{online && <i />}</span>;
-}
-function Brand() {
-  return <div className="brand"><span className="brand-mark">T</span><span>TUNI<span>LOV</span></span></div>;
+const age = d => d ? Math.max(18, Math.floor((Date.now()-new Date(d).getTime())/31557600000)) : null;
+function Avatar({src,name,size='md'}) {
+  return <span className={'avatar '+size}>{src ? <img src={src} alt=""/> : <b>{(name||'T').slice(0,1).toUpperCase()}</b>}</span>;
 }
 function App() {
-  const [tab, setTab] = useState('home');
-  const [liked, setLiked] = useState([]);
-  const [following, setFollowing] = useState([]);
-  const [saved, setSaved] = useState([]);
-  const [filter, setFilter] = useState('For you');
-  const [query, setQuery] = useState('');
-  const [composer, setComposer] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [notice, setNotice] = useState('');
-  const [selectedPerson, setSelectedPerson] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [session,setSession] = useState(null), [profile,setProfile] = useState(null), [tab,setTab] = useState('home');
+  const [theme,setTheme] = useState(localStorage.getItem('tunilov-theme') || 'dark');
+  const [intro,setIntro] = useState(!sessionStorage.getItem('tunilov-intro'));
+  const [authMode,setAuthMode] = useState('welcome'), [email,setEmail] = useState(''), [phone,setPhone] = useState(''), [otp,setOtp] = useState('');
+  const [busy,setBusy] = useState(false), [toast,setToast] = useState(''), [error,setError] = useState('');
+  const [people,setPeople] = useState([]), [reels,setReels] = useState([]), [posts,setPosts] = useState([]);
+  const [links,setLinks] = useState([]), [usage,setUsage] = useState({regular_swipes:0,superlikes:0});
+  const [prefs,setPrefs] = useState({min_age:18,max_age:99,max_distance_km:100,intents:[],genders:[],languages:[],interests:[],ethnicity_preferences:[]});
+  const [filterOpen,setFilterOpen] = useState(false), [intentPick,setIntentPick] = useState(intents);
+  const [cursor,setCursor] = useState(0), [composer,setComposer] = useState(false), [caption,setCaption] = useState('');
+  const [media,setMedia] = useState(null), [mediaType,setMediaType] = useState('image'), [profileEdit,setProfileEdit] = useState(false);
+  const [chatUser,setChatUser] = useState(null), [messages,setMessages] = useState([]), [messageText,setMessageText] = useState('');
+  const [conversations,setConversations] = useState([]);
+  const [newLink,setNewLink] = useState({kind:'instagram',account_value:''});
+  const [profileForm,setProfileForm] = useState({});
+  const [reelIndex,setReelIndex] = useState(0);
+  const fileRef = useRef(null), reelRef = useRef(null);
 
-  const visiblePeople = useMemo(() => people.filter(p => p.name.toLowerCase().includes(query.toLowerCase()) || p.city.toLowerCase().includes(query.toLowerCase())), [query]);
-  const toast = (msg) => { setNotice(msg); window.clearTimeout(window.__tunilovToast); window.__tunilovToast = window.setTimeout(() => setNotice(''), 2600); };
-  const toggle = (arr, setter, id) => setter(arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id]);
+  const notify = m => { setToast(m); window.setTimeout(()=>setToast(''),3000); };
+  const fail = e => { setError(e?.message || String(e)); setBusy(false); };
+  useEffect(()=>{ document.documentElement.dataset.theme=theme; localStorage.setItem('tunilov-theme',theme); },[theme]);
+  useEffect(()=>{
+    supabase.auth.getSession().then(({data})=>setSession(data.session));
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
+    return ()=>subscription.unsubscribe();
+  },[]);
+  useEffect(()=>{
+    if(session?.user) loadAccount(session.user.id);
+    else { setProfile(null); setPeople([]); setLinks([]); setPosts([]); setReels([]); }
+  },[session?.user?.id]);
+  async function loadAccount(uid) {
+    const [{data:p},{data:l},{data:pr},{data:u},{data:po},{data:re}] = await Promise.all([
+      supabase.from('profiles').select('id,username,display_name,bio,city,avatar_url,relationship_intents,languages,interests').eq('id',uid).maybeSingle(),
+      supabase.from('profile_links').select('*').eq('user_id',uid),
+      supabase.from('user_preferences').select('*').eq('user_id',uid).maybeSingle(),
+      supabase.from('daily_swipe_usage').select('*').eq('user_id',uid).eq('usage_date',new Date().toISOString().slice(0,10)).maybeSingle(),
+      supabase.from('posts').select('*,profiles(display_name,avatar_url)').order('created_at',{ascending:false}).limit(30),
+      supabase.from('reels').select('*,profiles(display_name,avatar_url)').order('created_at',{ascending:false}).limit(40)
+    ]);
+    setProfile(p); setProfileForm(p||{}); setLinks(l||[]); if(pr)setPrefs(pr);
+    setUsage(u||{regular_swipes:0,superlikes:0}); setPosts(po||[]); setReels(re||[]);
+    const {data:matches}=await supabase.from('profiles').select('id,display_name,city,bio,avatar_url,relationship_intents').neq('id',uid).limit(40);
+    setPeople(matches||[]);
+    const {data:cs}=await supabase.from('conversation_members').select('conversation_id,conversations(id,created_at)').eq('user_id',uid);
+    setConversations(cs||[]);
+  }
+  async function signIn(provider) {
+    setBusy(true); setError('');
+    const {error:e}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin}});
+    if(e)fail(e); else setBusy(false);
+  }
+  async function sendEmailCode(e) {
+    e?.preventDefault(); setBusy(true); setError('');
+    const {error:e2}=await supabase.auth.signInWithOtp({email});
+    if(e2)fail(e2); else {setAuthMode('email-code');notify('Check your email for the sign-in code.');setBusy(false);}
+  }
+  async function verifyEmailCode(e) {
+    e?.preventDefault(); setBusy(true);
+    const {error:e2}=await supabase.auth.verifyOtp({email,token:otp,type:'email'});
+    if(e2)fail(e2); else {setBusy(false);setAuthMode('welcome');}
+  }
+  async function sendPhoneCode(e) {
+    e?.preventDefault(); setBusy(true); setError('');
+    const {error:e2}=await supabase.auth.signInWithOtp({phone});
+    if(e2)fail(e2); else {setAuthMode('phone-code');notify('Verification code sent by the configured phone provider.');setBusy(false);}
+  }
+  async function verifyPhoneCode(e) {
+    e?.preventDefault(); setBusy(true);
+    const {error:e2}=await supabase.auth.verifyOtp({phone,token:otp,type:'sms'});
+    if(e2)fail(e2); else {setBusy(false);setAuthMode('welcome');}
+  }
+  async function saveProfile() {
+    if(!session)return;
+    setBusy(true);
+    const payload={display_name:profileForm.display_name||null,username:profileForm.username||null,bio:profileForm.bio||null,city:profileForm.city||null,relationship_intents:profileForm.relationship_intents||[]};
+    const {data,error:e}=await supabase.from('profiles').update(payload).eq('id',session.user.id).select().single();
+    if(e)fail(e); else {setProfile({...profile,...data});setProfileEdit(false);setBusy(false);notify('Profile saved.');}
+  }
+  async function savePreferences() {
+    const {error:e}=await supabase.from('user_preferences').upsert({...prefs,user_id:session.user.id});
+    if(e)fail(e); else {setFilterOpen(false);notify('Match preferences saved.');}
+  }
+  async function swipe(direction) {
+    const target=people[cursor]; if(!target)return;
+    if(!session){notify('Sign in to start matching.');return;}
+    if(direction==='superlike'&&usage.superlikes>=1){notify('Your free Super Like is used for today.');return;}
+    if(direction!=='superlike'&&usage.regular_swipes>=10){notify('You have used today’s 10 free swipes.');return;}
+    const {data,error:e}=await supabase.rpc('record_swipe',{p_target_id:target.id,p_direction:direction});
+    if(e){notify(e.message);return;}
+    setUsage(u=>({...u,regular_swipes:u.regular_swipes+(direction==='superlike'?0:1),superlikes:u.superlikes+(direction==='superlike'?1:0)}));
+    if(data?.match_id)notify('It’s a match! You both liked each other.');
+    setCursor(c=>c+1);
+  }
+  async function uploadMedia() {
+    if(!media||!session)return;
+    setBusy(true);
+    const ext=media.name.split('.').pop()||'jpg', bucket=mediaType==='reel'?'reels':'posts';
+    const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;
+    const {error:e}=await supabase.storage.from(bucket).upload(path,media,{upsert:false,contentType:media.type});
+    if(e){fail(e);return;}
+    const {data:{publicUrl}}=supabase.storage.from(bucket).getPublicUrl(path);
+    const table=mediaType==='reel'?'reels':'posts';
+    const payload=mediaType==='reel'?{user_id:session.user.id,video_url:publicUrl,caption}:{user_id:session.user.id,media_url:publicUrl,media_type:media.type.startsWith('video')?'video':'image',caption};
+    const {error:e2}=await supabase.from(table).insert(payload);
+    if(e2)fail(e2);else{setBusy(false);setComposer(false);setCaption('');setMedia(null);await loadAccount(session.user.id);notify(mediaType==='reel'?'Reel published.':'Post published.');}
+  }
+  async function addSocialLink() {
+    if(!newLink.account_value.trim())return;
+    const {error:e}=await supabase.from('profile_links').upsert({user_id:session.user.id,kind:newLink.kind,account_value:newLink.account_value.trim(),visible:false,verified:false},{onConflict:'user_id,kind'});
+    if(e)notify(e.message);else{const {data}=await supabase.from('profile_links').select('*').eq('user_id',session.user.id);setLinks(data||[]);setNewLink({...newLink,account_value:''});notify('Account saved privately. Verification is required before public display.');}
+  }
+  async function toggleLink(link) {
+    const {error:e}=await supabase.from('profile_links').update({visible:!link.visible}).eq('id',link.id);
+    if(e)notify(e.message);else setLinks(a=>a.map(x=>x.id===link.id?{...x,visible:!x.visible}:x));
+  }
+  async function linkIdentity(provider) {
+    const {error:e}=await supabase.auth.linkIdentity({provider,options:{redirectTo:window.location.origin}});
+    if(e)notify(e.message);else notify('Continue in the provider window to link this sign-in method.');
+  }
+  async function createChat(person) {
+    if(!session){notify('Sign in to message people.');return;}
+    const {data:existing}=await supabase.from('matches').select('id').or('and(user_a.eq.'+session.user.id+',user_b.eq.'+person.id+'),and(user_a.eq.'+person.id+',user_b.eq.'+session.user.id+')').maybeSingle();
+    if(!existing){notify('You can message after you match.');return;}
+    const {data:c,error:e}=await supabase.from('conversations').insert({}).select().single();
+    if(e){notify(e.message);return;}
+    await supabase.from('conversation_members').insert([{conversation_id:c.id,user_id:session.user.id},{conversation_id:c.id,user_id:person.id}]);
+    setChatUser({id:person.id,display_name:person.display_name,conversation_id:c.id}); setTab('messages');
+  }
+  async function loadMessages(conversationId) {
+    const {data}=await supabase.from('messages').select('*').eq('conversation_id',conversationId).order('created_at');
+    setMessages(data||[]);
+    const channel=supabase.channel('chat-'+conversationId).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+conversationId},payload=>setMessages(m=>[...m,payload.new])).subscribe();
+    return ()=>supabase.removeChannel(channel);
+  }
+  async function sendMessage() {
+    if(!messageText.trim()||!chatUser)return;
+    const {error:e}=await supabase.from('messages').insert({conversation_id:chatUser.conversation_id,sender_id:session.user.id,body:messageText.trim()});
+    if(e)notify(e.message);else setMessageText('');
+  }
+  const current=people[cursor];
+  const publicLinks=links.filter(l=>l.visible&&l.verified);
+  const filteredReels=useMemo(()=>reels, [reels]);
+  useEffect(()=>{ if(chatUser?.conversation_id){let cleanup;loadMessages(chatUser.conversation_id).then(c=>cleanup=c);return()=>cleanup?.();}},[chatUser?.conversation_id]);
 
-  const Sidebar = () => <aside className="sidebar">
-    <div className="side-card welcome"><div className="eyebrow">YOUR SPACE</div><h3>Make room for<br/><em>new connections.</em></h3><p>Meet people who match your energy.</p><button className="gradient-btn" onClick={() => setTab('discover')}>Explore people <ArrowUpRight size={16}/></button></div>
-    <div className="side-card"><div className="side-head"><span>People you may like</span><button className="text-btn" onClick={() => setTab('discover')}>See all</button></div>{people.slice(0,3).map(p => <div className="suggestion" key={p.name}><Avatar src={p.avatar} size="sm" online={p.online}/><div className="suggestion-info"><b>{p.name}</b><small>{p.city} · {p.age}</small></div><button className={'follow-mini ' + (following.includes(p.name) ? 'is-following' : '')} onClick={() => toggle(following,setFollowing,p.name)}>{following.includes(p.name) ? <Check size={15}/> : <Plus size={15}/>}</button></div>)}</div>
-    <div className="side-card trend-card"><div className="side-head"><span>Trending now</span><Flame size={17}/></div><div className="trend"><b>#TunisiaByNight</b><small>1.2k posts</small></div><div className="trend"><b>#NewConnections</b><small>842 posts</small></div><div className="trend"><b>#WeekendMood</b><small>619 posts</small></div></div>
-    <div className="side-foot">About · Guidelines · Privacy · Terms<br/>© 2026 TUNILOV</div>
-  </aside>;
+  if(intro) return <div className="intro-screen"><div className="intro-orbit orbit-one"/><div className="intro-orbit orbit-two"/><div className="intro-brand"><div className="intro-mark">T</div><div>TUNI<span>LOV</span></div><small>MEET · CONNECT · BELONG</small></div><div className="intro-line"/><button onClick={()=>{setIntro(false);sessionStorage.setItem('tunilov-intro','1')}}>Enter TUNILOV <ArrowRight size={17}/></button><div className="intro-caption">A new way to find your people.</div></div>;
 
-  const Header = () => <header className="topbar"><Brand/><label className="searchbox"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search people, places, interests..."/></label><div className="top-actions"><button className="icon-btn" onClick={() => toast('You are all caught up!')} aria-label="Notifications"><Bell size={19}/><i className="notify-dot"/></button><button className="profile-chip" onClick={() => setTab('profile')}><Avatar src={people[3].avatar} size="xs"/><span>Adam</span></button></div></header>;
+  if(!session) return <div className="auth-screen"><div className="auth-art"><div className="auth-glow"/><div className="auth-wordmark"><b>T</b><span>TUNILOV</span></div><h1>Make every<br/><em>connection</em><br/>count.</h1><p>Discover people, share moments and find the kind of connection you’re looking for.</p><div className="auth-tags">{intents.slice(0,5).map(x=><span key={x}>{x}</span>)}</div></div><div className="auth-panel"><div className="auth-logo">TUNILOV <span>✦</span></div><h2>{authMode==='welcome'?'Welcome to your people.':'Check your code'}</h2><p>{authMode==='welcome'?'Create your account or sign in to continue.':'Enter the one-time code we sent you.'}</p>
+    {authMode==='welcome'&&<><button className="social-login" onClick={()=>signIn('google')} disabled={busy}><span>G</span> Continue with Google</button><button className="social-login" onClick={()=>signIn('facebook')} disabled={busy}><span className="fb">f</span> Continue with Facebook</button><div className="auth-sep"><span/>OR<span/></div><form onSubmit={sendEmailCode}><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address" required/><button className="gold-btn" disabled={busy}>{busy?'Please wait…':'Continue with email'}</button></form><div className="auth-sep"><span/>PHONE CODE<span/></div><form onSubmit={sendPhoneCode}><input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+216 phone number" required/><button className="outline-wide" disabled={busy}>Continue with phone</button></form><small className="auth-note">WhatsApp delivery requires a verified WhatsApp messaging provider. Phone OTP uses the provider configured for this project.</small></>}
+    {(authMode==='email-code'||authMode==='phone-code')&&<form onSubmit={authMode==='email-code'?verifyEmailCode:verifyPhoneCode}><input value={otp} onChange={e=>setOtp(e.target.value)} placeholder="6-digit verification code" inputMode="numeric" required/><button className="gold-btn" disabled={busy}>Verify and continue</button><button type="button" className="back-btn" onClick={()=>setAuthMode('welcome')}><ArrowLeft size={15}/> Back</button></form>}
+    {error&&<div className="error-msg">{error}</div>}<small className="legal">By continuing, you agree to our Terms and Privacy Policy.</small></div></div>;
 
-  const Stories = () => <section className="stories"><div className="story add-story" onClick={() => setComposer(true)}><span className="story-ring add-ring"><Plus size={20}/></span><small>Your story</small></div>{people.map(p=><button className="story" key={p.name} onClick={()=>setSelectedPerson(p)}><span className="story-ring"><img src={p.avatar} alt=""/></span><small>{p.name}</small></button>)}</section>;
+  const Sidebar=()=> <aside className="sidebar"><div className="side-brand"><div className="mini-mark">T</div><span>TUNILOV</span></div><div className="side-label">YOUR SPACE</div>{nav.map(([id,label,Icon])=><button key={id} className={'nav-link '+(tab===id?'active':'')} onClick={()=>setTab(id)}><Icon size={19}/>{label}{id==='match'&&<i className="nav-dot"/>}</button>)}<div className="side-bottom"><button onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>} {theme==='dark'?'Light theme':'Dark theme'}</button><button onClick={()=>supabase.auth.signOut()}><LogOut size={18}/> Sign out</button><div className="side-user"><Avatar src={profile?.avatar_url} name={profile?.display_name}/><span><b>{profile?.display_name||'Your profile'}</b><small>@{profile?.username||'new-member'}</small></span></div></div></aside>;
+  const Header=()=> <header className="topbar"><div className="mobile-brand"><span>T</span> TUNILOV</div><label className="top-search"><Search size={17}/><input placeholder="Search people, interests, places…"/></label><div className="top-actions"><button className="round-icon" onClick={()=>notify('You’re all caught up.')}><Bell size={18}/></button><button className="round-icon" onClick={()=>setTab('settings')}><Settings size={18}/></button><Avatar src={profile?.avatar_url} name={profile?.display_name} size="sm"/></div></header>;
+  const Home=()=> <><div className="page-title"><div><span className="kicker">YOUR WORLD, YOUR PEOPLE</span><h1>Find your <em>kind of connection.</em></h1><p>Real people. Shared moments. Meaningful connections.</p></div><button className="gold-btn compact" onClick={()=>{setMediaType('image');setComposer(true)}}><Plus size={16}/> Create</button></div><div className="welcome-banner"><div><span className="kicker">A LITTLE MORE YOU</span><h2>Every connection<br/>starts with a moment.</h2><p>Share your story or discover someone new.</p><button className="dark-btn" onClick={()=>setTab('match')}>Explore matchmaking <ArrowRight size={16}/></button></div><div className="banner-symbol">✦</div></div><div className="section-head"><h2>Community moments</h2><button onClick={()=>setTab('reels')}>Watch Reels <ArrowRight size={15}/></button></div><div className="feed-list">{posts.length?posts.map(post=><article className="feed-card" key={post.id}><div className="feed-author"><Avatar src={post.profiles?.avatar_url} name={post.profiles?.display_name}/><div><b>{post.profiles?.display_name||'TUNILOV member'}</b><small>{new Date(post.created_at).toLocaleString()}</small></div></div>{post.media_type==='video'?<video src={post.media_url} controls playsInline/>:<img className="feed-media" src={post.media_url} alt="Community post"/>}<p>{post.caption}</p><div className="feed-actions"><button><Heart size={18}/> Like</button><button><MessageCircle size={18}/> Comment</button></div></article>):<div className="empty-state"><Sparkles size={26}/><b>Your feed is ready for its first moment.</b><p>Publish a photo or video to start the community feed.</p><button className="gold-btn compact" onClick={()=>setComposer(true)}><Plus size={16}/> Create a post</button></div>}</div></>;
+  const Reels=()=> <div className="reels-page"><div className="reels-top"><b>REELS</b><button onClick={()=>{setMediaType('reel');setComposer(true)}}><Plus size={17}/> Create</button></div>{filteredReels.length? <div className="reel-stack" onTouchStart={e=>reelRef.current=e.touches[0].clientY} onTouchEnd={e=>{const d=reelRef.current-e.changedTouches[0].clientY;if(Math.abs(d)>50)setReelIndex(i=>Math.max(0,Math.min(filteredReels.length-1,i+(d>0?1:-1))))}}>{filteredReels.map((r,i)=><div className={'reel-frame '+(i===reelIndex?'shown':'')} key={r.id} style={{transform:'translateY('+((i-reelIndex)*100)+'%)'}}><video src={r.video_url} playsInline loop muted={i!==reelIndex} autoPlay={i===reelIndex} controls={i===reelIndex}/><div className="reel-overlay"><b>@{r.profiles?.display_name||'tunilov'}</b><p>{r.caption}</p></div><div className="reel-side"><button onClick={()=>notify('Like saved when social reactions are enabled.')}><Heart/></button><button onClick={()=>notify('Comments are coming soon.')}><MessageCircle/></button><button onClick={()=>notify('Share link copied soon.')}><Send/></button></div></div>)}</div>:<div className="empty-state reels-empty"><Clapperboard size={30}/><b>Your Reels feed starts here.</b><p>Vertical short videos from the TUNILOV community.</p><button className="gold-btn compact" onClick={()=>{setMediaType('reel');setComposer(true)}}><Plus size={16}/> Upload first Reel</button></div>}</div>;
+  const Match=()=> <><div className="page-title"><div><span className="kicker">THE CONNECTION YOU’RE LOOKING FOR</span><h1>Meet your <em>match.</em></h1><p>Choose your intentions, set your filters and discover people.</p></div><button className="outline-btn" onClick={()=>setFilterOpen(true)}><SlidersHorizontal size={16}/> Filters</button></div><div className="quota-row"><span><Heart size={16}/> {Math.max(0,10-usage.regular_swipes)} free swipes left today</span><span><Star size={16}/> {Math.max(0,1-usage.superlikes)} Super Like left</span></div><div className="intent-chips">{intents.map(x=><button key={x} className={intentPick.includes(x)?'selected':''} onClick={()=>setIntentPick(a=>a.includes(x)?a.filter(v=>v!==x):[...a,x])}>{x}</button>)}</div><div className="match-stage">{current?<div className="match-card"><img src={current.avatar_url||'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=700'} alt=""/><div className="match-gradient"/><div className="match-details"><span className="kicker">{current.city||'Tunisia'} · TUNILOV</span><h2>{current.display_name||'New member'}{current.birth_date?', '+age(current.birth_date):''}</h2><p>{current.bio||'Ready to meet someone new.'}</p><div className="match-tags">{(current.relationship_intents||[]).map(t=><span key={t}>{t}</span>)}</div></div></div>:<div className="empty-state"><Heart size={28}/><b>No more profiles in this set.</b><p>Try adjusting your filters or come back later.</p><button className="outline-btn" onClick={()=>{setCursor(0);setFilterOpen(true)}}>Adjust filters</button></div>}</div>{current&&<div className="swipe-actions"><button className="pass" onClick={()=>swipe('pass')}><X/></button><button className="super" onClick={()=>swipe('superlike')}><Star/></button><button className="like" onClick={()=>swipe('like')}><Heart fill="currentColor"/></button></div>}<div className="quota-foot">Free plan includes 10 profile swipes and 1 Super Like per day.</div></>;
+  const Messages=()=> <><div className="page-title"><div><span className="kicker">GOOD CONVERSATIONS START HERE</span><h1>Your <em>messages.</em></h1></div></div>{chatUser?<div className="chat-panel"><div className="chat-head"><button onClick={()=>setChatUser(null)}><ArrowLeft/></button><Avatar name={chatUser.display_name}/><b>{chatUser.display_name}</b></div><div className="chat-messages">{messages.map(m=><div className={m.sender_id===session.user.id?'mine':'theirs'} key={m.id}>{m.body}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage()}} className="chat-compose"><input value={messageText} onChange={e=>setMessageText(e.target.value)} placeholder="Write a message…"/><button className="gold-btn"><Send size={17}/></button></form></div>:<div className="empty-state"><MessageCircle size={28}/><b>Your conversations will appear here.</b><p>Match with someone to start a private conversation.</p><button className="gold-btn compact" onClick={()=>setTab('match')}>Find a match</button></div>}</>;
+  const Profile=()=> <><div className="page-title"><div><span className="kicker">YOUR TUNILOV IDENTITY</span><h1>Your story, <em>your way.</em></h1></div><button className="outline-btn" onClick={()=>setProfileEdit(!profileEdit)}>{profileEdit?'Close':'Edit profile'}</button></div><div className="profile-hero"><Avatar src={profile?.avatar_url} name={profile?.display_name} size="xl"/><div><h2>{profile?.display_name||'Your name'}</h2><p>@{profile?.username||'choose-a-username'} · {profile?.city||'Add your city'}</p><p>{profile?.bio||'Add a little about yourself.'}</p></div></div>{profileEdit&&<div className="settings-card profile-form"><label>Display name<input value={profileForm.display_name||''} onChange={e=>setProfileForm({...profileForm,display_name:e.target.value})}/></label><label>Username<input value={profileForm.username||''} onChange={e=>setProfileForm({...profileForm,username:e.target.value})}/></label><label>City<input value={profileForm.city||''} onChange={e=>setProfileForm({...profileForm,city:e.target.value})}/></label><label>Bio<textarea value={profileForm.bio||''} onChange={e=>setProfileForm({...profileForm,bio:e.target.value})}/></label><button className="gold-btn" onClick={saveProfile} disabled={busy}>Save profile</button></div>}<div className="settings-card"><div className="section-head"><h2>Match intentions</h2><button onClick={()=>setTab('settings')}>Edit</button></div><div className="intent-chips">{(profile?.relationship_intents||[]).map(x=><span className="intent-tag" key={x}>{x}</span>)}</div></div><div className="settings-card"><div className="section-head"><h2>Connected accounts</h2><button onClick={()=>setTab('settings')}>Manage</button></div>{publicLinks.length?publicLinks.map(l=><div className="link-row" key={l.id}><Link2 size={18}/><span>{l.kind}: {l.account_value}</span><ShieldCheck size={16}/></div>):<p className="muted">No connected accounts are currently public.</p>}</div></>;
+  const SettingsView=()=> <><div className="page-title"><div><span className="kicker">CONTROL YOUR EXPERIENCE</span><h1>Account <em>settings.</em></h1><p>Your account, privacy and preferences in one place.</p></div></div><div className="settings-card"><h2>Sign-in methods</h2><p className="muted">Link Google or Facebook to the same TUNILOV account.</p><div className="setting-row"><span>Google</span><button className="outline-btn" onClick={()=>linkIdentity('google')}>Link account</button></div><div className="setting-row"><span>Facebook</span><button className="outline-btn" onClick={()=>linkIdentity('facebook')}>Link account</button></div><p className="small-note">Provider credentials must be enabled in the TUNILOV authentication settings.</p></div><div className="settings-card"><h2>Connected accounts & profile visibility</h2><p className="muted">Each item is private until verified and individually made visible.</p><div className="link-add"><select value={newLink.kind} onChange={e=>setNewLink({...newLink,kind:e.target.value})}><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="phone">Phone number</option></select><input value={newLink.account_value} onChange={e=>setNewLink({...newLink,account_value:e.target.value})} placeholder="Username or phone number"/><button className="gold-btn" onClick={addSocialLink}>Add</button></div>{links.map(l=><div className="setting-row link-setting" key={l.id}><div><b>{l.kind==='instagram'?'Instagram':l.kind==='tiktok'?'TikTok':'Phone number'}</b><small>{l.account_value} · {l.verified?'Verified':'Not verified'}</small></div><label className="switch"><input type="checkbox" checked={l.visible} onChange={()=>toggleLink(l)} disabled={!l.verified}/><span/></label></div>)}<p className="small-note">Adding a social handle does not verify ownership. OAuth verification for TikTok/Instagram and phone OTP verification must be configured before public display can be enabled.</p></div><div className="settings-card"><h2>Discovery preferences</h2><div className="pref-grid"><label>Minimum age<input type="number" min="18" max="99" value={prefs.min_age} onChange={e=>setPrefs({...prefs,min_age:+e.target.value})}/></label><label>Maximum age<input type="number" min="18" max="99" value={prefs.max_age} onChange={e=>setPrefs({...prefs,max_age:+e.target.value})}/></label><label>Distance (km)<input type="number" min="1" value={prefs.max_distance_km||100} onChange={e=>setPrefs({...prefs,max_distance_km:+e.target.value})}/></label></div><p className="small-note">Optional filters include height, languages, interests and ethnicity preferences. Sensitive attributes stay private unless you choose otherwise.</p><button className="gold-btn" onClick={savePreferences}>Save preferences</button></div><div className="settings-card"><h2>Appearance</h2><div className="setting-row"><span>{theme==='dark'?'Dark mode':'Light mode'}</span><button className="outline-btn" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>} Switch theme</button></div></div></>;
 
-  const Post = ({ post }) => <article className="post-card"><div className="post-head"><div className="post-author"><Avatar src={post.avatar}/><div><b>{post.name}</b><small>{post.place} · {post.time}</small></div></div><button className="icon-btn subtle" onClick={() => toast('Post options are part of the next build.')}><MoreHorizontal size={21}/></button></div><div className="post-image"><img src={post.image} alt="Post by"/><span className="image-label"><Sparkles size={13}/> COMMUNITY</span></div><div className="post-actions"><div><button className={liked.includes(post.id) ? 'active-like' : ''} onClick={() => toggle(liked,setLiked,post.id)}><Heart size={21} fill={liked.includes(post.id) ? 'currentColor' : 'none'}/></button><button onClick={() => toast('Comments are coming with account sync.')}><MessageCircle size={21}/></button><button onClick={() => toast('Share link will be available after publishing is connected.')}><Send size={20}/></button></div><button className={saved.includes(post.id) ? 'saved' : ''} onClick={() => toggle(saved,setSaved,post.id)}><Bookmark size={20} fill={saved.includes(post.id) ? 'currentColor' : 'none'}/></button></div><div className="post-copy"><b>{liked.includes(post.id) ? 'You and ' : ''}{post.likes} likes</b><p><strong>{post.user}</strong> {post.caption}</p><button className="comment-link" onClick={() => toast('Comments are coming with account sync.')}>View all {post.comments} comments</button></div></article>;
-
-  const HomeView = () => <><div className="page-heading"><div><div className="eyebrow">TUESDAY, DECEMBER 29</div><h1>Your daily <em>dose of people.</em></h1><p>Little moments make meaningful connections.</p></div><button className="gradient-btn create-btn" onClick={() => setComposer(true)}><Plus size={17}/> Create post</button></div><Stories/><div className="feed-tabs"><div>{['For you','Following'].map(f=><button key={f} className={filter===f?'selected':''} onClick={()=>setFilter(f)}>{f}</button>)}</div><button className="filter-btn" onClick={()=>toast('Feed filters are coming soon.')}><SlidersHorizontal size={16}/> Filters</button></div>{posts.filter(p=>filter==='For you'||p.tag==='Following').map(p=><Post key={p.id} post={p}/>)}</>;
-
-  const DiscoverView = () => <><div className="page-heading"><div><div className="eyebrow">FIND YOUR PEOPLE</div><h1>Good energy <em>finds you.</em></h1><p>Discover people and communities that feel like you.</p></div><button className="outline-btn" onClick={()=>toast('More filters are coming soon.')}><SlidersHorizontal size={16}/> Filters</button></div><div className="discover-grid">{visiblePeople.map((p,i)=><div className="person-card" key={p.name}><div className="person-cover" style={{backgroundImage:'linear-gradient(180deg,transparent,#14111f),url(' + p.avatar + ')'}}><span className="online-pill">{p.online?'● Online':'Recently active'}</span><button className="heart-float" onClick={()=>toggle(saved,setSaved,p.name)}><Heart size={18} fill={saved.includes(p.name)?'currentColor':'none'}/></button></div><div className="person-info"><div><h3>{p.name}, {p.age}</h3><p>{p.city} · Here to meet people</p></div><button className="round-arrow" onClick={()=>setSelectedPerson(p)}><ArrowUpRight size={18}/></button></div><button className={'connect-btn ' + (following.includes(p.name)?'connected':'')} onClick={()=>{toggle(following,setFollowing,p.name);toast(following.includes(p.name)?'Connection removed':'Connection request sent (preview)')}}>{following.includes(p.name)?'Following':'Connect'}</button></div>)}</div></>;
-
-  const ReelsView = () => <><div className="page-heading"><div><div className="eyebrow">A LITTLE INSPIRATION</div><h1>Moments in <em>motion.</em></h1><p>Short videos from your community.</p></div></div><div className="reels-grid">{['https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700','https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=700','https://images.unsplash.com/photo-1533105079780-92b9be482077?w=700'].map((img,i)=><button className="reel-tile" key={img} style={{backgroundImage:'linear-gradient(180deg,transparent,rgba(0,0,0,.65)),url(' + img + ')'}} onClick={()=>toast('Video playback and uploads are being built next.')}><span className="play-badge"><Play size={19} fill="currentColor"/></span><span className="reel-caption">@community_{i+1}<small>{['12.4k','8.2k','6.9k'][i]} views</small></span></button>)}</div></>;
-
-  const MessagesView = () => <><div className="page-heading"><div><div className="eyebrow">STAY IN THE LOOP</div><h1>Your <em>conversations.</em></h1><p>Good connections start with hello.</p></div><button className="gradient-btn" onClick={()=>setTab('discover')}><Plus size={17}/> New chat</button></div><div className="inbox-card">{people.map((p,i)=><button className="chat-row" key={p.name} onClick={()=>setSelectedPerson(p)}><Avatar src={p.avatar} online={p.online}/><span className="chat-details"><b>{p.name}</b><small>{['Hey! How is your week going?','That sunset was unreal 😍','We should explore Sidi Bou Said!','Voice message'][i]}</small></span><span className="chat-meta"><small>{['2m','18m','1h','Yesterday'][i]}</small>{i===0&&<i className="unread"/>}</span></button>)}</div><div className="call-note"><Video size={19}/><span><b>Audio & video calls</b><small>Calling will be enabled when live services are connected.</small></span><ChevronRight size={18}/></div></>;
-
-  const ProfileView = () => <><div className="page-heading"><div><div className="eyebrow">YOUR TUNILOV IDENTITY</div><h1>Your space, <em>your story.</em></h1></div><button className="outline-btn" onClick={()=>toast('Profile editing will be enabled with account setup.')} >Edit profile</button></div><div className="profile-panel"><Avatar src={people[3].avatar} size="xxl"/><div className="profile-main"><h2>Adam Haj Khlil</h2><p>@adam · Tunis, Tunisia</p><p>Here to meet good people, discover new places and share little moments.</p><div className="profile-stats"><span><b>0</b><small>Posts</small></span><span><b>128</b><small>Followers</small></span><span><b>96</b><small>Following</small></span></div></div></div><div className="profile-tabs"><button className="selected">Posts</button><button onClick={()=>toast('Saved posts will sync after sign-in.')}>Saved</button><button onClick={()=>toast('Tagged posts are coming soon.')}>Tagged</button></div><div className="empty-profile"><ImageIcon size={27}/><b>Your story starts here</b><p>Share a moment with the TUNILOV community.</p><button className="gradient-btn" onClick={()=>setComposer(true)}><Plus size={16}/> Create your first post</button></div></>;
-
-  const views = { home: <HomeView/>, discover: <DiscoverView/>, reels: <ReelsView/>, messages: <MessagesView/>, profile: <ProfileView/> };
-
-  return <div className="app-shell"><Header/><div className="app-layout"><nav className="left-nav"><div className="nav-label">MENU</div>{nav.map(n=><button key={n.id} className={'nav-item ' + (tab===n.id?'active':'')} onClick={()=>setTab(n.id)}><n.icon size={20}/><span>{n.label}</span>{n.id==='messages'&&<i className="nav-unread"/>}</button>)}<div className="nav-spacer"/><div className="nav-promo"><Sparkles size={18}/><b>More than a feed.</b><p>Find your people, one moment at a time.</p></div><button className="nav-user" onClick={()=>setTab('profile')}><Avatar src={people[3].avatar} size="sm"/><span><b>Adam</b><small>@adam</small></span><MoreHorizontal size={18}/></button></nav><main className="main-content">{views[tab]}</main><Sidebar/></div><nav className="mobile-nav">{nav.map(n=><button key={n.id} className={tab===n.id?'active':''} onClick={()=>setTab(n.id)}><n.icon size={21}/><small>{n.label}</small></button>)}</nav>
-    {composer&&<div className="modal-backdrop" onClick={()=>setComposer(false)}><div className="composer modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>Create a post</h2><button className="icon-btn" onClick={()=>setComposer(false)}><X size={20}/></button></div><div className="composer-user"><Avatar src={people[3].avatar}/><div><b>Adam Haj Khlil</b><small>Sharing with everyone</small></div></div><textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder="What's happening in your world?"/><div className="composer-tools"><button onClick={()=>toast('Photo uploads will be enabled after storage setup.')}><ImageIcon size={19}/> Photo</button><button onClick={()=>toast('Video uploads will be enabled after storage setup.')}><Video size={19}/> Video</button><button onClick={()=>toast('Emoji picker coming soon.')}><Smile size={19}/> Feeling</button></div><button className="gradient-btn publish-btn" disabled={!draft.trim()} onClick={()=>{setComposer(false);setDraft('');toast('Post composer preview saved locally. Publishing needs account services.')}}>Preview post <ArrowUpRight size={16}/></button></div></div>}
-    {selectedPerson&&<div className="modal-backdrop" onClick={()=>setSelectedPerson(null)}><div className="person-modal modal" onClick={e=>e.stopPropagation()}><button className="icon-btn close-modal" onClick={()=>setSelectedPerson(null)}><X size={20}/></button><Avatar src={selectedPerson.avatar} size="xxl"/><h2>{selectedPerson.name}, {selectedPerson.age}</h2><p>{selectedPerson.city} · {selectedPerson.online?'Online now':'Recently active'}</p><div className="modal-actions"><button className="gradient-btn" onClick={()=>{setSelectedPerson(null);setTab('messages');toast('Messaging preview — sign-in and chat delivery are not connected yet.')}}><MessageCircle size={17}/> Say hello</button><button className="outline-btn" onClick={()=>toggle(following,setFollowing,selectedPerson.name)}><Heart size={17}/> Connect</button></div></div></div>}
-    {notice&&<div className="toast"><Check size={16}/>{notice}</div>}
-    <div className="preview-tag"><span/> Preview build · sample content</div>
+  return <div className="app-shell"><Sidebar/><div className="app-main"><Header/><main className="content">{({home:<Home/>,reels:<Reels/>,match:<Match/>,messages:<Messages/>,profile:<Profile/>,settings:<SettingsView/>})[tab]}</main></div><nav className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><Icon size={20}/><small>{label}</small></button>)}</nav>
+  {composer&&<div className="modal-bg" onClick={()=>setComposer(false)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-title"><h2>{mediaType==='reel'?'Create a Reel':'Create a post'}</h2><button onClick={()=>setComposer(false)}><X/></button></div><textarea value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Add a caption…"/><button className="upload-pick" onClick={()=>fileRef.current?.click()}><Camera size={20}/>{media?media.name:'Choose photo or video'}</button><input ref={fileRef} hidden type="file" accept={mediaType==='reel'?'video/*':'image/*,video/*'} onChange={e=>setMedia(e.target.files?.[0]||null)}/><button className="gold-btn full" onClick={uploadMedia} disabled={!media||busy}>{busy?<LoaderCircle className="spin"/>:'Publish'}</button></div></div>}
+  {filterOpen&&<div className="modal-bg" onClick={()=>setFilterOpen(false)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-title"><h2>Match filters</h2><button onClick={()=>setFilterOpen(false)}><X/></button></div><div className="pref-grid"><label>Minimum age<input type="number" value={prefs.min_age} onChange={e=>setPrefs({...prefs,min_age:+e.target.value})}/></label><label>Maximum age<input type="number" value={prefs.max_age} onChange={e=>setPrefs({...prefs,max_age:+e.target.value})}/></label><label>Distance km<input type="number" value={prefs.max_distance_km||100} onChange={e=>setPrefs({...prefs,max_distance_km:+e.target.value})}/></label></div><p className="muted">Choose what you are looking for:</p><div className="intent-chips">{intents.map(x=><button className={prefs.intents?.includes(x)?'selected':''} key={x} onClick={()=>setPrefs(p=>({...p,intents:p.intents?.includes(x)?p.intents.filter(v=>v!==x):[...(p.intents||[]),x]}))}>{x}</button>)}</div><button className="gold-btn full" onClick={savePreferences}>Apply filters</button></div></div>}
+  {toast&&<div className="toast"><Check size={16}/>{toast}</div>}{error&&<div className="toast error-toast">{error}<button onClick={()=>setError('')}><X size={15}/></button></div>}
   </div>;
 }
-
 export default App;
