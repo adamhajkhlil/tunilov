@@ -119,9 +119,9 @@ function App() {
   useEffect(()=>{
     if(session?.user) loadAccount(session.user.id);
     else { setProfile(null); setPeople([]); setLinks([]); setPosts([]); setReels([]); }
-  },[session?.user?.id]);
+  },[session?.user?.id,session?.user?.updated_at]);
   async function loadAccount(uid) {
-    const [{data:p},{data:l},{data:pr},{data:u},{data:po},{data:re},{data:pd}] = await Promise.all([
+    let [{data:p},{data:l},{data:pr},{data:u},{data:po},{data:re},{data:pd}] = await Promise.all([
       supabase.from('profiles').select('id,username,display_name,bio,city,avatar_url,relationship_intents,languages,interests').eq('id',uid).maybeSingle(),
       supabase.from('profile_links').select('*').eq('user_id',uid),
       supabase.from('user_preferences').select('*').eq('user_id',uid).maybeSingle(),
@@ -130,6 +130,16 @@ function App() {
       supabase.from('reels').select('*,profiles(display_name,avatar_url)').order('created_at',{ascending:false}).limit(40),
       supabase.from('private_profile_details').select('*').eq('user_id',uid).maybeSingle()
     ]);
+    const metadata=session?.user?.user_metadata||{};
+    const providerName=metadata.full_name||metadata.name||metadata.display_name||null;
+    const providerAvatar=metadata.avatar_url||metadata.picture||metadata.photo_url||null;
+    if(!p){
+      const {data:created}=await supabase.from('profiles').upsert({id:uid,display_name:providerName||session?.user?.email?.split('@')[0]||null,avatar_url:providerAvatar},{onConflict:'id'}).select('id,username,display_name,bio,city,avatar_url,relationship_intents,languages,interests').single();
+      p=created;
+    }else if((!p.display_name&&providerName)||(!p.avatar_url&&providerAvatar)){
+      const {data:updated}=await supabase.from('profiles').update({display_name:p.display_name||providerName,avatar_url:p.avatar_url||providerAvatar}).eq('id',uid).select('id,username,display_name,bio,city,avatar_url,relationship_intents,languages,interests').single();
+      p=updated||p;
+    }
     setProfile(p); setProfileForm(p||{}); setLinks(l||[]); if(pr)setPrefs(pr); if(pd)setPrivateDetails(pd);
     setUsage(u||{regular_swipes:0,superlikes:0}); setPosts(po||[]); setReels(re||[]);
     const {data:matches}=await supabase.from('profiles').select('id,display_name,city,bio,avatar_url,relationship_intents').neq('id',uid).limit(40);
