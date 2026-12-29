@@ -1,7 +1,7 @@
 {
   "name": "TUNILOV",
   "short_name": "TUNILOV",
-  "description": "Discover people, share Reels and find meaningful connections.",
+  "description": "Find your vibe. Discover, share Reels, go Live and connect your way.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
