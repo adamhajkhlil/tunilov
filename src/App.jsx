@@ -38,9 +38,9 @@ function socialProfileUrl(kind,value) {
     case 'messenger': return 'https://m.me/'+encoded;
     case 'snapchat': return 'https://www.snapchat.com/add/'+encoded;
     case 'telegram': return 'https://t.me/'+encoded;
-    case 'whatsapp': return 'https://wa.me/'+raw.replace(/\\D/g,'');
+    case 'whatsapp': return 'https://wa.me/'+raw.replace(/\D/g,'');
     case 'gmail': return 'https://mail.google.com/mail/?view=cm&to='+encodeURIComponent(raw);
-    case 'phone': return 'tel:'+raw.replace(/[^+\\d]/g,'');
+    case 'phone': return 'tel:'+raw.replace(/[^+\d]/g,'');
     default: return raw;
   }
 }
