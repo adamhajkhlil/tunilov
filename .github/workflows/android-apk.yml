@@ -46,8 +46,8 @@ jobs:
           path = 'android/app/build.gradle'
           data = open(path).read()
           code = int(os.environ['VERSION_CODE'])
-          data = re.sub(r'versionCode\\s+\\d+', f'versionCode {code}', data, count=1)
-          data = re.sub(r'versionName\\s+"[^"]+"', f'versionName "1.0.{code}"', data, count=1)
+          data = re.sub(r'versionCode\s+\d+', f'versionCode {code}', data, count=1)
+          data = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{code}"', data, count=1)
           open(path, 'w').write(data)
           PY
       - name: Build APK
