@@ -131,23 +131,23 @@ jobs:
                   return block_text
               return block_text[:line_end + 1] + found.group(1) + '    signingConfig signingConfigs.release\n' + block_text[line_end + 1:]
 
-          block = add_signing(block, 'debug')
+          # Keep debug on its normal debug key; distribute the release-signed APK.
           block = add_signing(block, 'release')
           data = data[:opening + 1] + block + data[closing:]
           path.write_text(data)
           PY
       - name: Build APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: chmod +x gradlew && ./gradlew assembleRelease
       - name: Verify APK identity and signing certificate
         run: |
           set -euo pipefail
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          APK=android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging "$APK" | grep -E "package: name='com.tunilov' versionCode='${{ github.run_number }}' versionName='1.0.${{ github.run_number }}'"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$APK"
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk TUNILOV.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk TUNILOV.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
