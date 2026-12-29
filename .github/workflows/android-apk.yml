@@ -38,13 +38,16 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Set Android app version
+        env:
+          VERSION_CODE: ${{ github.run_number }}
         run: |
           python3 - <<'PY'
-          import re
+          import os, re
           path = 'android/app/build.gradle'
           data = open(path).read()
-          data = re.sub(r'versionCode\s+\d+', 'versionCode 1', data, count=1)
-          data = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0"', data, count=1)
+          code = int(os.environ['VERSION_CODE'])
+          data = re.sub(r'versionCode\\s+\\d+', f'versionCode {code}', data, count=1)
+          data = re.sub(r'versionName\\s+"[^"]+"', f'versionName "1.0.{code}"', data, count=1)
           open(path, 'w').write(data)
           PY
       - name: Build APK
