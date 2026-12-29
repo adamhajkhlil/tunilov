@@ -1,0 +1,12 @@
+{
+  "name": "TUNILOV",
+  "short_name": "TUNILOV",
+  "description": "Discover people, stories and connections.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100e19",
+  "theme_color": "#100e19",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
