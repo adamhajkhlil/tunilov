@@ -39,6 +39,35 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Update Android toolchain for Google Credential Manager
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          build = Path('android/build.gradle')
+          build_text = build.read_text()
+          build_text, agp_count = re.subn(
+              r"com\\.android\\.tools\\.build:gradle:8\\.7\\.2",
+              "com.android.tools.build:gradle:8.9.1",
+              build_text
+          )
+          if agp_count != 1:
+              raise SystemExit(f'Expected one Android Gradle Plugin 8.7.2 declaration, found {agp_count}.')
+          build.write_text(build_text)
+
+          variables = Path('android/variables.gradle')
+          variables_text = variables.read_text()
+          variables_text, sdk_count = re.subn(
+              r'compileSdkVersion\\s*=\\s*35',
+              'compileSdkVersion = 36',
+              variables_text
+          )
+          if sdk_count != 1:
+              raise SystemExit(f'Expected one compileSdkVersion 35 declaration, found {sdk_count}.')
+          variables.write_text(variables_text)
+          print('Android Gradle Plugin 8.9.1 and compileSdk 36 configured.')
+          PY
       - name: Set Android app version
         env:
           VERSION_CODE: ${{ github.run_number }}
