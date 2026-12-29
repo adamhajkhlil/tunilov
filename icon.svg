@@ -1,1 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b98520"/><stop offset=".55" stop-color="#d8ae4e"/><stop offset="1" stop-color="#f3d98f"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="#090909"/><rect x="12" y="12" width="104" height="104" rx="25" fill="url(#g)"/><path d="M36 37h56v13H72v43H56V50H36z" fill="#171207"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TUNILOV gold T emblem">
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a6"/><stop offset=".22" stop-color="#f7cf61"/><stop offset=".52" stop-color="#bd7e16"/><stop offset=".76" stop-color="#ffe18a"/><stop offset="1" stop-color="#a9660b"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff2bd"/><stop offset=".5" stop-color="#d99b26"/><stop offset="1" stop-color="#8f5709"/></linearGradient>
+ <radialGradient id="bg" cx="50%" cy="35%" r="80%"><stop stop-color="#211a0e"/><stop offset="1" stop-color="#050505"/></radialGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<rect x="30" y="30" width="452" height="452" rx="88" fill="none" stroke="#9c6716" stroke-width="13" opacity=".55"/>
+<rect x="35" y="35" width="442" height="442" rx="82" fill="none" stroke="url(#gold)" stroke-width="5"/>
+<rect x="43" y="43" width="426" height="426" rx="75" fill="none" stroke="#ffe6a0" stroke-width="1.5" opacity=".45"/>
+<path d="M151 170 A139 139 0 0 1 361 170" fill="none" stroke="#7e4c08" stroke-width="24" stroke-linecap="butt"/>
+<path d="M151 164 A139 139 0 0 1 361 164" fill="none" stroke="url(#gold)" stroke-width="18" stroke-linecap="butt"/>
+<path d="M106 211 A177 177 0 0 0 210 401 L239 430 A203 203 0 0 1 82 211" fill="none" stroke="#8b570d" stroke-width="2" opacity=".8"/>
+<path d="M406 211 A177 177 0 0 1 302 401 L273 430 A203 203 0 0 0 430 211" fill="none" stroke="#8b570d" stroke-width="2" opacity=".8"/>
+<path d="M102 207 A177 177 0 0 0 218 399 L239 420 A196 196 0 0 1 85 207" fill="none" stroke="url(#gold)" stroke-width="13"/>
+<path d="M410 207 A177 177 0 0 1 294 399 L273 420 A196 196 0 0 0 427 207" fill="none" stroke="url(#gold)" stroke-width="13"/>
+<path d="M105 153 H407 L370 203 Q354 222 326 222 H292 Q274 222 274 244 V343 Q274 358 263 371 L256 382 L249 371 Q238 358 238 343 V244 Q238 222 220 222 H186 Q158 222 142 203 Z" fill="#5f3908" opacity=".6" transform="translate(0 7)"/>
+<path d="M105 148 H407 L369 195 Q354 214 326 214 H291 Q267 214 267 241 V340 Q267 355 256 369 Q245 355 245 340 V241 Q245 214 221 214 H186 Q158 214 143 195 Z" fill="url(#gold)" stroke="url(#edge)" stroke-width="4" stroke-linejoin="round"/>
+<path d="M126 158 H386" stroke="#fff4c7" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+<path d="M256 245 V356" stroke="#fff2bd" stroke-width="2" opacity=".35"/>
+</svg>
