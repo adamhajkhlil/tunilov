@@ -8,7 +8,7 @@
 export const monetizationPolicy = Object.freeze({
   currency: 'TND',
   topUpPlatformFeeRate: 0.05,
-  providerWithdrawalCommissionRate: 0.05,
+  providerWithdrawalCommissionRate: 0.10,
   minimumProviderWithdrawal: 20,
   payoutProviderFees: 'pass-through-at-actual-confirmed-cost',
   paymentsEnabled: false,
