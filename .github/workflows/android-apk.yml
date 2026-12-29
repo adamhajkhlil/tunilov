@@ -72,6 +72,20 @@ jobs:
           echo "ANDROID_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/tunilov-release.jks" >> "$GITHUB_ENV"
           python3 - <<'PY'
           from pathlib import Path
+          import os
+          header = Path('android/app/tunilov-release.jks').read_bytes()[:4]
+          if header == bytes.fromhex('feedfeed'):
+              store_type = 'JKS'
+          elif header and header[0] == 0x30:
+              store_type = 'PKCS12'
+          else:
+              raise SystemExit('Unsupported or damaged Android keystore format; refusing to alter the keystore.')
+          with open(os.environ['GITHUB_ENV'], 'a') as env_file:
+              env_file.write(f'ANDROID_KEYSTORE_TYPE={store_type}\n')
+          print(f'Detected Android keystore format: {store_type}')
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
           import re
 
           path = Path('android/app/build.gradle')
@@ -86,6 +100,7 @@ jobs:
               f'{indent}signingConfigs {{\n'
               f'{indent}    release {{\n'
               f'{indent}        storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))\n'
+              f'{indent}        storeType System.getenv("ANDROID_KEYSTORE_TYPE")\n'
               f'{indent}        storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
               f'{indent}        keyAlias System.getenv("ANDROID_KEY_ALIAS")\n'
               f'{indent}        keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n'
@@ -142,7 +157,85 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: chmod +x gradlew && ./gradlew assembleRelease
+        run: |
+          set -euo pipefail
+          # Remove accidental trailing CR/LF from copied secrets; preserve other characters.
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD ANDROID_KEY_ALIAS; do
+            value="${!name}"
+            value="${value%"
+            value="${value%"
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+              echo "::error::$name contains an embedded newline. Remove it from the GitHub secret."
+              exit 1
+            fi
+            printf -v "$name" '%s' "$value"
+            export "$name"
+          done
+          # Validate the decoded store, store password, detected format, and alias without displaying secrets.
+          if ! printf '%s\n' "$ANDROID_KEYSTORE_PASSWORD" | keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storetype "$ANDROID_KEYSTORE_TYPE" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore preflight failed: store password, keystore format, file integrity, or alias is invalid."
+            exit 1
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease\n'}"
+            value="__TRIM_CR__"
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+              echo "::error::$name contains an embedded newline. Remove it from the GitHub secret."
+              exit 1
+            fi
+            printf -v "$name" '%s' "$value"
+            export "$name"
+          done
+          # Validate the decoded store, store password, detected format, and alias without displaying secrets.
+          if ! printf '%s\n' "$ANDROID_KEYSTORE_PASSWORD" | keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storetype "$ANDROID_KEYSTORE_TYPE" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore preflight failed: store password, keystore format, file integrity, or alias is invalid."
+            exit 1
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease\r'}"
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+              echo "::error::$name contains an embedded newline. Remove it from the GitHub secret."
+              exit 1
+            fi
+            printf -v "$name" '%s' "$value"
+            export "$name"
+          done
+          # Validate the decoded store, store password, detected format, and alias without displaying secrets.
+          if ! printf '%s\n' "$ANDROID_KEYSTORE_PASSWORD" | keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storetype "$ANDROID_KEYSTORE_TYPE" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore preflight failed: store password, keystore format, file integrity, or alias is invalid."
+            exit 1
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease\n'}"
+            value="${value%"
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+              echo "::error::$name contains an embedded newline. Remove it from the GitHub secret."
+              exit 1
+            fi
+            printf -v "$name" '%s' "$value"
+            export "$name"
+          done
+          # Validate the decoded store, store password, detected format, and alias without displaying secrets.
+          if ! printf '%s\n' "$ANDROID_KEYSTORE_PASSWORD" | keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storetype "$ANDROID_KEYSTORE_TYPE" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore preflight failed: store password, keystore format, file integrity, or alias is invalid."
+            exit 1
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease\r'}"
+            if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+              echo "::error::$name contains an embedded newline. Remove it from the GitHub secret."
+              exit 1
+            fi
+            printf -v "$name" '%s' "$value"
+            export "$name"
+          done
+          # Validate the decoded store, store password, detected format, and alias without displaying secrets.
+          if ! printf '%s\n' "$ANDROID_KEYSTORE_PASSWORD" | keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storetype "$ANDROID_KEYSTORE_TYPE" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore preflight failed: store password, keystore format, file integrity, or alias is invalid."
+            exit 1
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease
       - name: Verify APK identity and signing certificate
         run: |
           set -euo pipefail
