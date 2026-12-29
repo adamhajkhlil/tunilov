@@ -191,7 +191,7 @@ jobs:
           set -euo pipefail
           APK=android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging "$APK" | grep -E "package: name='com.tunilov' versionCode='${{ github.run_number }}' versionName='1.0.${{ github.run_number }}'"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging "$APK" | grep -E "package: name='com.tunilov.app' versionCode='${{ github.run_number }}' versionName='1.0.${{ github.run_number }}'"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$APK"
       - name: Rename APK
         run: cp android/app/build/outputs/apk/release/app-release.apk TUNILOV.apk
