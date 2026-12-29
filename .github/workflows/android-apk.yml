@@ -81,10 +81,12 @@ jobs:
                   }
               }
           '''
+          if 'buildTypes {' not in data:
+              raise SystemExit('Could not find Android buildTypes block.')
           if 'signingConfigs {' not in data:
               data = data.replace('    buildTypes {', signing + '\n    buildTypes {', 1)
-          if 'buildTypes {' not in data or 'signingConfigs.release' not in data:
-              raise SystemExit('Could not safely configure Android signing.')
+          if 'signingConfigs {' not in data:
+              raise SystemExit('Could not configure Android signingConfigs.')
           data = data.replace('    buildTypes {', '''    buildTypes {
           debug {
               signingConfig signingConfigs.release
