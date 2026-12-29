@@ -1,3 +1,4 @@
+# Repeat-build check: confirm permanent PKCS12 signing certificate remains identical.
 name: Android APK
 
 on:
