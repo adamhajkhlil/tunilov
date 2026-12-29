@@ -8,3 +8,13 @@
 .update-gate{position:fixed;inset:0;z-index:1000;background:#090909;color:#f7f0df;display:grid;place-items:center;padding:22px}.update-card{width:min(100%,440px);background:#171510;border:1px solid #d4aa4540;border-radius:22px;padding:26px;box-shadow:0 24px 90px #0009}.update-emblem{width:58px;height:58px;border-radius:18px;background:var(--gold-grad);display:grid;place-items:center;color:#211809;font:900 38px Manrope;margin-bottom:22px}.update-card h1{font:800 26px Manrope;margin:9px 0}.update-card>p{font-size:12px;color:#c1b79d;line-height:1.6}.update-progress{padding:15px;border:1px solid #d4aa4530;background:#211e16;border-radius:12px;margin:18px 0}.update-progress-head{display:flex;justify-content:space-between;font-size:11px}.update-progress-head strong{color:#e5c56f}.progress-track{height:8px;background:#48402d;border-radius:20px;overflow:hidden;margin:12px 0 9px}.progress-track span{display:block;height:100%;background:var(--gold-grad);transition:width .25s}.update-progress small,.update-foot{display:block;color:#aaa087;font-size:10px;line-height:1.6}.update-warning{font-size:11px;color:#e7c56d}.update-foot{margin-top:15px;text-align:center}
 
 .mini-mark img,.mobile-brand>span img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+/* TUNILOV master gold emblem: shared across all branded surfaces. */
+.brand-emblem{display:block;object-fit:contain;flex:none}
+.intro-mark.brand-emblem{width:88px;height:88px;border-radius:20px;background:transparent;box-shadow:0 0 55px #d3a63e55;animation:markPulse 2.5s ease-in-out infinite}
+.auth-wordmark .brand-emblem{width:44px;height:44px;border-radius:12px}
+.auth-logo{display:flex;align-items:center;gap:10px}
+.auth-logo .brand-emblem{width:42px;height:42px;border-radius:11px}
+.update-emblem.brand-emblem{width:68px;height:68px;border-radius:15px;background:transparent;object-fit:contain;margin:0 0 18px}
+.mini-mark,.mobile-brand>span{background:transparent;padding:0}
+.mini-mark img,.mobile-brand>span img{object-fit:contain;border-radius:10px}
