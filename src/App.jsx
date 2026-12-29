@@ -139,7 +139,9 @@ function App() {
   }
   async function signIn(provider) {
     setBusy(true); setError('');
-    const {error:e}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin}});
+    const redirectTo=window.location.origin+window.location.pathname;
+    const scopes=provider==='facebook'?'email public_profile':'openid email profile';
+    const {error:e}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo,scopes}});
     if(e)fail(e); else setBusy(false);
   }
   async function sendEmailCode(e) {
