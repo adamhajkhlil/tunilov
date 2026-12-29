@@ -17,13 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -46,8 +46,10 @@ jobs:
           path = 'android/app/build.gradle'
           data = open(path).read()
           code = int(os.environ['VERSION_CODE'])
-          data = re.sub(r'versionCode\\s+\\d+', f'versionCode {code}', data, count=1)
-          data = re.sub(r'versionName\\s+"[^"]+"', f'versionName "1.0.{code}"', data, count=1)
+          data, count_code = re.subn(r'versionCode\\s+\\d+', f'versionCode {code}', data, count=1)
+          data, count_name = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.0.{code}"', data, count=1)
+          if count_code != 1 or count_name != 1:
+              raise SystemExit('Could not safely set Android versionCode/versionName.')
           open(path, 'w').write(data)
           PY
       - name: Configure permanent Android signing
@@ -69,30 +71,68 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/app/tunilov-release.jks"
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           path = Path('android/app/build.gradle')
           data = path.read_text()
-          signing = '''
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
-                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-                  }
-              }
-          '''
-          if 'buildTypes {' not in data:
+
+          match = re.search(r'(?m)^(\\s*)buildTypes\\s*\\{', data)
+          if not match:
               raise SystemExit('Could not find Android buildTypes block.')
-          if 'signingConfigs {' not in data:
-              data = data.replace('    buildTypes {', signing + '\n    buildTypes {', 1)
-          if 'signingConfigs {' not in data:
-              raise SystemExit('Could not configure Android signingConfigs.')
-          data = data.replace('    buildTypes {', '''    buildTypes {
-          debug {
-              signingConfig signingConfigs.release
-          }''', 1)
-          data = data.replace('        release {', '''        release {
-              signingConfig signingConfigs.release''', 1)
+          indent = match.group(1)
+
+          signing = (
+              f'{indent}signingConfigs {{\\n'
+              f'{indent}    release {{\\n'
+              f'{indent}        storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))\\n'
+              f'{indent}        storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\\n'
+              f'{indent}        keyAlias System.getenv("ANDROID_KEY_ALIAS")\\n'
+              f'{indent}        keyPassword System.getenv("ANDROID_KEY_PASSWORD")\\n'
+              f'{indent}    }}\\n'
+              f'{indent}}}\\n'
+          )
+          if not re.search(r'(?m)^\\s*signingConfigs\\s*\\{', data):
+              data = data[:match.start()] + signing + data[match.start():]
+
+          match = re.search(r'(?m)^(\\s*)buildTypes\\s*\\{', data)
+          opening = data.find('{', match.start())
+          depth = 0
+          closing = None
+          for i in range(opening, len(data)):
+              if data[i] == '{':
+                  depth += 1
+              elif data[i] == '}':
+                  depth -= 1
+                  if depth == 0:
+                      closing = i
+                      break
+          if closing is None:
+              raise SystemExit('Could not parse Android buildTypes block.')
+
+          block = data[opening + 1:closing]
+          child_indent = match.group(1) + '    '
+
+          def add_signing(block_text, build_type):
+              pattern = re.compile(r'(?m)^(\\s*)' + build_type + r'\\s*\\{')
+              found = pattern.search(block_text)
+              if not found:
+                  if build_type == 'debug':
+                      return (block_text + f'\\n{child_indent}debug {{\\n'
+                              f'{child_indent}    signingConfig signingConfigs.release\\n'
+                              f'{child_indent}}}\\n')
+                  raise SystemExit(f'Could not find {build_type} build type.')
+              brace = block_text.find('{', found.start())
+              line_end = block_text.find('\\n', brace)
+              if line_end < 0:
+                  line_end = brace
+              after_open = block_text[brace + 1:]
+              if re.search(r'(?m)^\\s*signingConfig\\s+signingConfigs\\.release\\s*$', after_open):
+                  return block_text
+              return block_text[:line_end + 1] + found.group(1) + '    signingConfig signingConfigs.release\\n' + block_text[line_end + 1:]
+
+          block = add_signing(block, 'debug')
+          block = add_signing(block, 'release')
+          data = data[:opening + 1] + block + data[closing:]
           path.write_text(data)
           PY
       - name: Build APK
