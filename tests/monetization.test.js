@@ -8,28 +8,29 @@ test('provider integrations remain disabled until credentials and providers are 
   assert.equal(monetizationPolicy.withdrawalsEnabled, false);
 });
 
-test('all published credit packages calculate the approved 5% buyer fee', () => {
+test('all published credit packages calculate the approved 10% buyer fee', () => {
   for (const item of monetizationPolicy.creditPackages) {
     const result = calculateTopUp(item.packageTnd);
-    assert.equal(result.platformFeeTnd, Math.round(item.packageTnd * 5) / 100);
+    assert.equal(result.platformFeeTnd, Math.round(item.packageTnd * 10) / 100);
     assert.equal(result.customerPaysTnd, item.packageTnd + result.platformFeeTnd);
     assert.equal(result.credits, item.credits);
   }
   assert.throws(() => calculateTopUp(15), /Unsupported/);
 });
 
-test('creator withdrawals enforce the 20 TND minimum and 10% commission', () => {
-  assert.throws(() => calculateProviderWithdrawal(19.99), /minimum/);
-  assert.deepEqual(calculateProviderWithdrawal(20, 0), {
-    grossTnd: 20, platformCommissionTnd: 2, payoutProviderFeeTnd: 0, providerReceivesTnd: 18
+test('creator withdrawals enforce the 100 TND minimum and 20% commission', () => {
+  assert.throws(() => calculateProviderWithdrawal(99.99), /minimum/);
+  assert.deepEqual(calculateProviderWithdrawal(100, 0), {
+    grossTnd: 100, platformCommissionTnd: 20, payoutProviderFeeTnd: 0, providerReceivesTnd: 80
   });
   assert.deepEqual(calculateProviderWithdrawal(100, 1.25), {
-    grossTnd: 100, platformCommissionTnd: 10, payoutProviderFeeTnd: 1.25, providerReceivesTnd: 88.75
+    grossTnd: 100, platformCommissionTnd: 20, payoutProviderFeeTnd: 1.25, providerReceivesTnd: 78.75
   });
-  assert.throws(() => calculateProviderWithdrawal(20, -1), /non-negative/);
+  assert.throws(() => calculateProviderWithdrawal(100, -1), /non-negative/);
 });
 
 test('mythical gift catalogue has ten unique, consistently valued entries', () => {
+  assert.equal(TUNI_COINS_PER_TND, 1000);
   assert.equal(liveGifts.length, 10);
   assert.equal(new Set(liveGifts.map(gift => gift.id)).size, 10);
   for (const gift of liveGifts) {

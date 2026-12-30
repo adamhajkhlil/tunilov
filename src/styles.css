@@ -33,3 +33,15 @@
 .subscription-picker{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card)}.period-toggle{display:flex;gap:8px;margin:12px 0}.period-toggle button{padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text)}.period-toggle button.selected{background:#d5b55f;color:#17130b}.subscription-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.subscription-plan{display:grid;gap:6px;text-align:left;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--text)}.subscription-plan strong{color:var(--gold,#d5b55f)}.subscription-plan small{color:var(--muted)}.live-overlay{background:#050505f5}.call-controls{display:flex;justify-content:center;gap:12px}.call-controls button{background:#a93232;color:white;border:0;border-radius:999px;padding:12px 24px}.call-controls button:first-child{background:#d5b55f;color:#17130b}.call-gift-picker{position:absolute;z-index:110;bottom:16px;left:16px;right:16px;max-height:55vh;overflow:auto;background:#14110b}
 
 .call-controls{flex-wrap:wrap}.call-controls button{font-size:13px}
+
+.top-search-wrap{position:relative;flex:1;max-width:470px}
+.top-search{max-width:none;color:var(--gold);gap:12px}
+.top-search>svg{flex:none;color:var(--gold);stroke-width:2.5}
+.top-search input{color:var(--text);font-size:13px}
+.top-search input::placeholder{color:var(--muted);opacity:1}
+.top-search-clear{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--panel2);color:var(--text)}
+.top-search-results{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px #0005;overflow:hidden}
+.top-search-results button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 13px;text-align:left;color:var(--text);background:transparent;border:0}
+.top-search-results button+button{border-top:1px solid var(--line)}
+.top-search-results button span{display:grid;gap:3px}
+.top-search-results small{color:var(--muted);font-size:10px}
