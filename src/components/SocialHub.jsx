@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play } from 'lucide-react';
+import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play, Gift } from 'lucide-react';
 import './social-hub.css';
 
 export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify }) {
@@ -14,19 +14,25 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [storyBusy, setStoryBusy] = useState(false);
+  const [giftCatalog,setGiftCatalog]=useState([]);
+  const [giftTarget,setGiftTarget]=useState(null);
+  const [giftBusy,setGiftBusy]=useState(false);
+  const [receivedGift,setReceivedGift]=useState(null);
   const storyInput = useRef(null);
 
   const refresh = async () => {
-    const [f, s, l, n, pref] = await Promise.all([
+    const [f, s, l, catalog, n, pref] = await Promise.all([
       supabase.from('user_follows').select('followed_id').eq('follower_id', userId),
       supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles(display_name,avatar_url,username)').gt('expires_at', new Date().toISOString()).order('created_at',{ascending:false}).limit(80),
-      supabase.from('live_rooms').select('id,host_id,title,visibility,status,started_at,entry_price_credits,profiles(display_name,avatar_url)').eq('status','live').eq('visibility','public').order('started_at',{ascending:false}).limit(20),
+      supabase.rpc('get_discoverable_live_rooms'),
+      supabase.from('live_gift_catalog').select('id,name,credit_price,tier,artwork_key').eq('enabled',true).order('credit_price'),
       supabase.from('user_notifications').select('*').eq('user_id',userId).order('created_at',{ascending:false}).limit(40),
       supabase.from('notification_preferences').select('*').eq('user_id',userId).maybeSingle()
     ]);
     if (!f.error) setFollowing((f.data || []).map(x=>x.followed_id));
     if (!s.error) setStories(s.data || []);
-    if (!l.error) setLiveRooms(l.data || []);
+    if (!l.error) setLiveRooms((l.data || []).filter(x=>x.status==='live').map(x=>({...x,profiles:{display_name:x.host_name,avatar_url:x.host_avatar}})));
+    if (!catalog.error) setGiftCatalog(catalog.data || []);
     if (!n.error) setNotifications(n.data || []);
     if (pref.data) setPreferences(p=>({...p,...pref.data}));
     const postIds=posts.map(x=>x.id).filter(Boolean);
@@ -41,6 +47,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'user_id=eq.'+userId},payload=>setNotifications(rows=>[payload.new,...rows].slice(0,40)))
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'stories'},()=>void supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles(display_name,avatar_url,username)').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(80).then(({data})=>setStories(data||[])))
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_rooms'},()=>void refresh())
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_gift_events',filter:'recipient_id=eq.'+userId},payload=>{setReceivedGift(payload.new);window.setTimeout(()=>setReceivedGift(null),5200);void refresh();})
       .subscribe();
     return ()=>{void supabase.removeChannel(channel);};
   },[userId]);
@@ -97,6 +104,13 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     setStoryBusy(false);
     if(error)notify(error.message);else{notify('Your story is live for 24 hours.');await refresh();}
   }
+  async function sendAccountGift(person,gift){
+    if(giftBusy)return;setGiftBusy(true);
+    const {error}=await supabase.rpc('send_profile_gift',{p_recipient_id:person.id,p_gift_id:gift.id,p_quantity:1,p_idempotency_key:crypto.randomUUID()});
+    setGiftBusy(false);
+    if(error){notify(error.message);return;}
+    setGiftTarget(null);notify(gift.name+' sent to '+(person.display_name||'this member')+'.');
+  }
   async function markRead(notification){
     if(notification.read_at)return;
     const {error}=await supabase.from('user_notifications').update({read_at:new Date().toISOString()}).eq('id',notification.id).eq('user_id',userId);
@@ -134,21 +148,23 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     </section>
     <section className="social-panel">
       <div className="social-panel-head"><h2><Radio size={19}/> Live now</h2><span>{liveRooms.length} public rooms</span></div>
-      {liveRooms.length?<div className="social-live-grid">{liveRooms.map(room=><article className="social-live-card" key={room.id}><div className="social-live-badge"><i/> LIVE</div><div className="social-live-author"><img src={room.profiles?.avatar_url||''} alt=""/><span><b>{room.profiles?.display_name||'Creator'}</b><small>{room.title}</small></span></div><button className="gold-btn compact" onClick={()=>onOpenLive(room)}>Join Live</button></article>)}</div>:<div className="social-empty-inline"><Radio size={20}/><span>No public Live right now. Follow creators to catch their next session.</span></div>}
+      {liveRooms.length?<div className="social-live-grid">{liveRooms.map(room=><article className="social-live-card" key={room.id}><div className="social-live-badge"><i/> LIVE</div><div className="social-live-author"><img src={room.profiles?.avatar_url||''} alt=""/><span><b>{room.profiles?.display_name||'Creator'}</b><small>{room.title}</small></span></div><button className="gold-btn compact" onClick={()=>onOpenLive(room)}>{Number(room.entry_price_credits||0)>0?'Pay '+Number(room.entry_price_credits).toLocaleString()+' & Join':'Join Live'}</button></article>)}</div>:<div className="social-empty-inline"><Radio size={20}/><span>No public Live right now. Follow creators to catch their next session.</span></div>}
     </section>
     <section className="social-panel">
       <div className="social-panel-head"><h2><Users size={19}/> Suggested for you</h2><span>Discover creators beyond your follows</span></div>
-      {suggestions.length?<div className="social-suggestions">{suggestions.map(p=><article className="social-suggestion" key={p.id}><img src={p.avatar_url||''} alt=""/><div><b>{p.display_name||'TUNILOV member'}</b><small>{p.city||'Tunisia'} · {p.bio||'Discover their posts and stories'}</small></div><button className="outline-btn compact" onClick={()=>void toggleFollow(p)}><UserPlus size={15}/> Follow</button></article>)}</div>:<p className="social-muted">You are following everyone currently suggested. New creators will appear here as the community grows.</p>}
+      {suggestions.length?<div className="social-suggestions">{suggestions.map(p=><article className="social-suggestion" key={p.id}><img src={p.avatar_url||''} alt=""/><div><b>{p.display_name||'TUNILOV member'}</b><small>{p.city||'Tunisia'} · {p.bio||'Discover their posts and stories'}</small></div><button className="outline-btn compact" onClick={()=>void toggleFollow(p)}><UserPlus size={15}/> Follow</button><button className="outline-btn compact" onClick={()=>setGiftTarget(p)}><Gift size={15}/> Gift</button></article>)}</div>:<p className="social-muted">You are following everyone currently suggested. New creators will appear here as the community grows.</p>}
     </section>
     <section className="social-panel">
       <div className="social-panel-head"><h2>Your feed</h2><span>Followed creators first · community discovery after</span></div>
       {feed.length?feed.map(item=><article className="social-feed-card" key={item._kind+'-'+item.id}>
-        <div className="social-feed-author"><img src={item.profiles?.avatar_url||''} alt=""/><div><b>{item.profiles?.display_name||'TUNILOV member'}</b><small>{new Date(item.created_at).toLocaleString()} · {item._kind==='reel'?'Reel':'Post'}</small></div>{item.user_id!==userId&&<button className="outline-btn compact" onClick={()=>void toggleFollow({id:item.user_id,display_name:item.profiles?.display_name})}>{followedSet.has(item.user_id)?'Following':'Follow'}</button>}</div>
+        <div className="social-feed-author"><img src={item.profiles?.avatar_url||''} alt=""/><div><b>{item.profiles?.display_name||'TUNILOV member'}</b><small>{new Date(item.created_at).toLocaleString()} · {item._kind==='reel'?'Reel':'Post'}</small></div>{item.user_id!==userId&&<button className="outline-btn compact" onClick={()=>void toggleFollow({id:item.user_id,display_name:item.profiles?.display_name})}>{followedSet.has(item.user_id)?'Following':'Follow'}</button><button className="outline-btn compact" onClick={()=>setGiftTarget({id:item.user_id,display_name:item.profiles?.display_name})}><Gift size={15}/> Gift</button>}</div>
         {item._kind==='reel'?<video src={item.video_url} controls playsInline preload="metadata"/>:item.media_type==='video'?<video src={item.media_url} controls playsInline preload="metadata"/>:<img className="social-feed-media" src={item.media_url} alt="Community post"/>}
         {item.caption&&<p>{item.caption}</p>}
         <div className="social-feed-actions"><button className={((item._kind==='reel'?likedReels:likedPosts).includes(item.id))?'liked':''} onClick={()=>void toggleLike(item)}><Heart size={18}/> {((item._kind==='reel'?likedReels:likedPosts).includes(item.id))?'Liked':'Like'}</button><button onClick={()=>void comment(item)}><MessageCircle size={18}/> Comment</button><button onClick={()=>{void navigator.clipboard?.writeText(location.origin+'/#'+item._kind+'/'+item.id);notify('Link copied if your browser allows clipboard access.');}}><Send size={17}/> Share</button></div>
       </article>):<div className="social-empty-feed"><SparklesIcon/><h3>Your feed is getting started.</h3><p>Follow suggested creators, share your first post or watch Reels. TUNILOV will keep showing community discovery instead of leaving your feed empty.</p><button className="gold-btn compact" onClick={onCreatePost}><Plus size={16}/> Share a moment</button></div>}
     </section>
+    {giftTarget&&<div className="social-story-viewer" onClick={()=>setGiftTarget(null)}><section className="social-gift-modal" onClick={e=>e.stopPropagation()}><div className="social-panel-head"><h2>Send a gift to {giftTarget.display_name||'this member'}</h2><button onClick={()=>setGiftTarget(null)}><X/></button></div><p className="social-muted">Gift value is credited to the recipient’s earned wallet balance.</p><div className="social-gift-grid">{giftCatalog.map(gift=><button key={gift.id} disabled={giftBusy} onClick={()=>void sendAccountGift(giftTarget,gift)}><span>{gift.id==='kitsune'?'🦊':<img src={'./gifts/'+gift.artwork_key+'.webp'} alt=""/>}</span><b>{gift.name}</b><small>{Number(gift.credit_price).toLocaleString()} Tuni Coins</small></button>)}</div></section></div>}
+    {receivedGift&&<div className="social-received-gift"><img src={'./gifts/'+receivedGift.gift_id+'.webp'} onError={e=>{e.currentTarget.style.display='none';}} alt=""/><b>GIFT RECEIVED</b><span>{receivedGift.gift_id} × {receivedGift.quantity}</span><small>Added to your creator earnings</small></div>}
     {storyOpen&&<div className="social-story-viewer" onClick={()=>setStoryOpen(null)}><button className="social-story-close"><X/></button>{storyOpen.media_type==='video'?<video src={storyOpen.media_url} autoPlay controls playsInline/>:<img src={storyOpen.media_url} alt="Story"/>}<div><b>{storyOpen.profiles?.display_name||'TUNILOV member'}</b>{storyOpen.caption&&<p>{storyOpen.caption}</p>}</div></div>}
   </div>;
 }
