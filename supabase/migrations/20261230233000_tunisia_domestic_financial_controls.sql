@@ -86,7 +86,7 @@ begin
   if not found then raise exception 'Insufficient withdrawable creator earnings'; end if;
 
   v_gross_tnd := p_amount::numeric / 1000;
-  v_commission_tnd := round(v_gross_tnd * 0.10,3);
+  v_commission_tnd := round(v_gross_tnd * 0.20,3);
 
   insert into public.creator_withdrawals(
     user_id,amount_credits,status,platform_commission_tnd,payout_fee_tnd,payout_amount_tnd
@@ -100,7 +100,7 @@ begin
   ) values(
     v_uid,'withdrawal_reserve',-p_amount,p_amount,'withdrawal',v_id::text,
     'withdrawal:'||v_id::text,
-    jsonb_build_object('gross_tnd',v_gross_tnd,'platform_commission_tnd',v_commission_tnd,'commission_rate',0.10)
+    jsonb_build_object('gross_tnd',v_gross_tnd,'platform_commission_tnd',v_commission_tnd,'commission_rate',0.20)
   );
   return v_id;
 end;
