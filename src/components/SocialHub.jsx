@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play, Gift } from 'lucide-react';
-import './social-hub.css';
+import '../social-hub.css';
 
 export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify }) {
   const [following, setFollowing] = useState([]);
