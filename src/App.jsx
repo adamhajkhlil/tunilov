@@ -89,6 +89,17 @@ function App() {
 
   const notify = m => { setToast(m); window.setTimeout(()=>setToast(''),3000); };
   const fail = e => { setError(e?.message || String(e)); setBusy(false); };
+  useEffect(()=>{
+    const userId=session?.user?.id;
+    if(!userId)return;
+    const channel=supabase.channel('global-user-notifications-'+userId)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'user_id=eq.'+userId},payload=>{
+        const n=payload.new||{};
+        notify((n.title||'TUNILOV notification')+(n.body?': '+n.body:''));
+      }).subscribe();
+    return()=>{void supabase.removeChannel(channel);};
+  },[session?.user?.id]);
+
   useEffect(()=>{ document.documentElement.dataset.theme=theme; localStorage.setItem('tunilov-theme',theme); },[theme]);
   useEffect(()=>{
     if(!Capacitor.isNativePlatform() || Capacitor.getPlatform()!=='android') return;
