@@ -478,15 +478,18 @@ function App() {
     await loadLiveRooms();
   }
   useEffect(()=>{if(session?.user?.id)void loadAdUsage();},[session?.user?.id]);
-  useEffect(()=>{if(session?.user?.id){void loadCalls();const channel=supabase.channel('tunilov-call-sessions').on('postgres_changes',{event:'*',schema:'public',table:'call_sessions'},payload=>{void loadCalls();if(payload.new?.status==='ringing'&&payload.new?.recipient_id===session.user.id)notify('Incoming '+payload.new.call_type+' call.');if(payload.new?.status==='accepted'&&payload.new?.caller_id===session.user.id)void joinFreeCall(payload.new);}).subscribe();const timer=window.setInterval(()=>void loadCalls(),5000);return()=>{window.clearInterval(timer);supabase.removeChannel(channel);};}},[session?.user?.id]);
+  useEffect(()=>{if(session?.user?.id){void loadCalls();const channel=supabase.channel('tunilov-call-sessions').on('postgres_changes',{event:'*',schema:'public',table:'call_sessions'},payload=>{void loadCalls();if(payload.new?.status==='ringing'&&payload.new?.recipient_id===session.user.id)notify('Incoming '+payload.new.call_type+' call.');if(payload.new?.status==='accepted'&&payload.new?.caller_id===session.user.id)void joinFreeCall(payload.new);if(payload.new?.status==='ended')setActiveCall(current=>{if(current?.id===payload.new.id){setCallMedia(null);notify('Call ended.');return null;}return current;});}).subscribe();const timer=window.setInterval(()=>void loadCalls(),5000);return()=>{window.clearInterval(timer);supabase.removeChannel(channel);};}},[session?.user?.id]);
   useEffect(()=>{if(session?.user?.id&&tab==='messages')void loadMessageRequests();},[session?.user?.id,tab]);
+  useEffect(()=>{if(session?.user?.id){const channel=supabase.channel('tunilov-message-requests').on('postgres_changes',{event:'INSERT',schema:'public',table:'message_requests'},payload=>{void loadMessageRequests();if(payload.new?.recipient_id===session.user.id)notify('You received a new message request.');}).subscribe();return()=>{supabase.removeChannel(channel);};}},[session?.user?.id]);
   useEffect(()=>{if(session?.user?.id&&tab==='wallet')void loadWallet();},[session?.user?.id,tab]);
   useEffect(()=>{if(session?.user?.id&&tab==='live'){
     void loadLiveRooms();
     supabase.from('live_gift_catalog').select('id,name,credit_price,tier').eq('enabled',true).order('credit_price').then(({data})=>setGiftCatalog(data||[]));
     const giftNames={kitsune:'Kitsune',centaur:'Centaur',pegasus:'Pegasus',phoenix:'Phoenix',griffin:'Griffin',minotaur:'Minotaur',kraken:'Kraken',hydra:'Hydra',unicorn:'Unicorn',dragon:'Dragon'};
     const channel=supabase.channel('tunilov-live-gifts').on('postgres_changes',{event:'INSERT',schema:'public',table:'live_gift_events'},payload=>{setGiftAnimation({name:giftNames[payload.new.gift_id]||'Mythical gift',emoji:giftEmoji[payload.new.gift_id]||'✨'});window.setTimeout(()=>setGiftAnimation(null),3600);}).subscribe();
-    return ()=>{supabase.removeChannel(channel);};
+    const guestChannel=supabase.channel('tunilov-live-guests').on('postgres_changes',{event:'*',schema:'public',table:'live_room_guests'},()=>void loadLiveRooms()).subscribe();
+    const roomChannel=supabase.channel('tunilov-live-rooms').on('postgres_changes',{event:'UPDATE',schema:'public',table:'live_rooms'},payload=>{void loadLiveRooms();if(payload.new?.status==='ended')setLiveSession(current=>{if(current?.room.id===payload.new.id){notify('The Live room has ended.');return null;}return current;});}).subscribe();
+    return ()=>{supabase.removeChannel(channel);supabase.removeChannel(guestChannel);supabase.removeChannel(roomChannel);};
   }},[session?.user?.id,tab]);
   useEffect(()=>{if(session?.user?.id&&tab==='match')supabase.from('subscription_plans').select('id,name,weekly_price_credits,monthly_price_credits').eq('enabled',true).order('monthly_price_credits').then(({data})=>setSubscriptionPlans(data||[]));},[session?.user?.id,tab]);
   const filteredPeople=useMemo(()=>people.filter(p=>!intentPick.length||(p.relationship_intents||[]).some(x=>intentPick.includes(x))),[people,intentPick]);
