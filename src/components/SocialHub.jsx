@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play, Gift } from 'lucide-react';
 import '../social-hub.css';
 
-export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify, forceNotifications=false, onNotificationsShown }) {
+export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify, forceNotifications=false, onNotificationsShown, onRefresh }) {
   const [following, setFollowing] = useState([]);
   const [stories, setStories] = useState([]);
   const [liveRooms, setLiveRooms] = useState([]);
@@ -51,7 +51,9 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     const channel=supabase.channel('social-hub-'+userId)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'user_id=eq.'+userId},payload=>setNotifications(rows=>[payload.new,...rows].slice(0,40)))
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'stories'},()=>void supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles(display_name,avatar_url,username)').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(80).then(({data})=>setStories(data||[])))
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_rooms'},()=>void refresh())
+      .on('postgres_changes',{event:'*',schema:'public',table:'live_rooms'},()=>void refresh())
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'posts'},()=>onRefresh?.())
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'reels'},()=>onRefresh?.())
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_gift_events',filter:'recipient_id=eq.'+userId},payload=>{setReceivedGift(payload.new);window.setTimeout(()=>setReceivedGift(null),5200);void refresh();})
       .subscribe();
     return ()=>{void supabase.removeChannel(channel);};
