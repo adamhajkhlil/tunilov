@@ -18,6 +18,8 @@ const BUILD_NUMBER = Number(import.meta.env.VITE_ANDROID_BUILD_NUMBER || 0);
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://hzxyminxnouaaoznhttz.supabase.co';
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_KFUROMEtqzvzCYj9Qd1Bqw_HMe3lpEM';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+// Keep the public app closed until Tunisia's mandatory cross-border transfer authorisation is documented.
+const DATA_TRANSFER_AUTHORIZED = import.meta.env.VITE_DATA_TRANSFER_AUTHORIZED === 'true';
 const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID || '';
 const ADMOB_REWARDED_AD_UNIT_ID = import.meta.env.VITE_ADMOB_REWARDED_AD_UNIT_ID || 'ca-app-pub-3940256099942544/5224354917';
 const ADMOB_TEST_MODE = import.meta.env.VITE_ADMOB_TEST_MODE !== 'false';
@@ -144,6 +146,7 @@ function App() {
   }
 
   useEffect(()=>{
+    if(!DATA_TRANSFER_AUTHORIZED)return;
     supabase.auth.getSession().then(({data})=>setSession(data.session));
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));
     return ()=>subscription.unsubscribe();
@@ -547,6 +550,8 @@ function App() {
   const publicLinks=links.filter(l=>l.visible&&(l.kind!=='phone'||l.verified));
   const filteredReels=useMemo(()=>reels, [reels]);
   useEffect(()=>{ if(chatUser?.conversation_id){let cleanup;loadMessages(chatUser.conversation_id).then(c=>cleanup=c);return()=>cleanup?.();}},[chatUser?.conversation_id]);
+
+  if(!DATA_TRANSFER_AUTHORIZED) return <div className="auth-screen"><div className="auth-panel"><div className="auth-logo"><img className="brand-emblem" src="./tunilov-mark.svg" alt=""/><span>TUNILOV</span></div><h2>Privacy compliance review</h2><p>TUNILOV is temporarily unavailable while the required Tunisian personal-data transfer authorisation and hosting arrangements are completed. This protects your personal information.</p><p className="auth-note">We will reopen account access after the necessary INPDP approval and data-protection safeguards are documented.</p><p><a href="./privacy.html" target="_blank" rel="noreferrer">Privacy Policy</a> · <a href="./terms.html" target="_blank" rel="noreferrer">Terms</a></p><p className="small-note">For privacy requests: <a href="mailto:mr.adam.hajkhlil@gmail.com">mr.adam.hajkhlil@gmail.com</a></p></div></div>;
 
   if(updateRelease && Capacitor.isNativePlatform() && Capacitor.getPlatform()==='android') return <div className="update-gate"><div className="update-card"><img className="brand-emblem update-emblem" src="./tunilov-mark.svg" alt="TUNILOV emblem"/><span className="kicker">TUNILOV UPDATE</span><h1>A new version is ready.</h1><p>Installed build {BUILD_NUMBER}. New build {updateRelease.build}. Update now to keep using the latest TUNILOV.</p><div className="update-progress"><div className="update-progress-head"><b>{updateReady?'Update downloaded':downloadingUpdate?'Downloading TUNILOV':'Ready to update'}</b><strong>{updateReady?'100%':downloadingUpdate?updateProgress+'%':''}</strong></div><div className="progress-track"><span style={{width:(updateReady?100:updateProgress)+'%'}}/></div><small>{updateReady?'The APK is downloaded and ready. Android will ask you to confirm installation.':downloadingUpdate?'Keep TUNILOV open while the update downloads.':'Download the update securely inside TUNILOV.'}</small></div><button className="gold-btn full" onClick={()=>void(updateReady?installUpdate():downloadUpdate())} disabled={downloadingUpdate}>{downloadingUpdate?'Downloading…':updateReady?'Install update':'Download update'}</button>{installPermissionNeeded&&<p className="update-warning">Allow TUNILOV to install unknown apps in Android settings, then return and tap Install update.</p>}{updateError&&<p className="error-msg">{updateError}</p>}<small className="update-foot">Your existing app and data are kept. Only Android’s final installation confirmation opens outside the app.</small></div></div>;
 
