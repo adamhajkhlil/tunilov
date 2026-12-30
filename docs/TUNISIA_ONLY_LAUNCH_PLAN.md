@@ -10,7 +10,7 @@
 - Domestic bank-card top-ups: use a Tunisian merchant gateway/SPS contract; not activated until written approval and end-to-end tests.
 - D17: later phase, only after La Poste Tunisienne provides a merchant agreement and technical integration approval.
 - Creator KYC: performed by a contracted, appropriately licensed Tunisian financial institution/provider. Pose-selfie social verification is not financial KYC.
-- Creator payouts: only to a verified Tunisian bank/payment account in the creator's own name.
+- Creator payouts: Wafacash cash pickup only, after provider-verified KYC and beneficiary matching; no bank-transfer or D17 fallback.
 - Taxes: company and creator tax obligations are handled through the Tunisian tax administration; CTAF is the suspicious-transaction reporting authority for obliged entities, not the routine tax office.
 - Company: investigate one SUARL if the founder is the sole shareholder and the planned corporate purpose/activity classifications are compatible.
 - Hosting: investigate Tunisia-based infrastructure in parallel; do not assume a Tunisian IP address or one Tunisian database makes all processing domestic.
@@ -21,7 +21,7 @@
 - Database runtime flag data_processing_enabled remains false.
 - New server-side flags are created and default false: financial_operations_enabled, domestic_card_topups_enabled, d17_topups_enabled, creator_payouts_enabled.
 - private.creator_kyc_status and private.creator_payout_accounts store provider references/status only. Do not store identity-document images, full bank account numbers, card data or face templates in these tables.
-- The withdrawal RPC now refuses requests unless creator payout is explicitly enabled, the provider reports verified Tunisian KYC, and a verified Tunisian payout account exists.
+- The withdrawal RPC now refuses requests unless creator payout is explicitly enabled, provider KYC is verified, and the creator has a verified Wafacash cash-pickup beneficiary record. No alternate payout method is permitted.
 - Creator withdrawal commission is 10%; buyer top-up platform fee is 5%. Payment operations remain disabled.
 - Existing wallet ledger conversion currently uses 1,000 T Coins = 1 TND. The Gemini gift-chart labels appear to imply a different conversion (100 coins = 1 TND). Do not enable sales, update gift prices or issue payouts until the owner confirms one authoritative conversion and the entire package/gift/withdrawal ledger is reconciled.
 
@@ -58,7 +58,7 @@ Before withdrawals are enabled, the partner contract and implementation must est
 - KYC provider and who makes/records the verification decision.
 - Tunisian resident/customer eligibility and identity-document checks.
 - Liveness and account ownership controls appropriate to the provider's obligations.
-- Payout account ownership match.
+- Wafacash beneficiary identity matching and cash-pickup authorization.
 - Domestic-only payout rails and TND settlement.
 - Risk-based transaction monitoring, sanctions screening where applicable, suspicious activity escalation, record retention and complaint handling.
 - Refund/chargeback treatment and a reserve/hold policy.
