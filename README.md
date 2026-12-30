@@ -24,3 +24,7 @@ The **Deploy web app** workflow publishes the Vite build to GitHub Pages.
 
 - Android package: `com.tunilov.app`
 - App name: `TUNILOV`
+
+## Privacy and legal release status
+
+The app is intentionally gated by `VITE_DATA_TRANSFER_AUTHORIZED=false` until Tunisian cross-border data-transfer authorisation or an approved alternative hosting arrangement is documented. See [the privacy compliance release checklist](docs/PRIVACY_COMPLIANCE.md) before enabling production access.
