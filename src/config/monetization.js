@@ -1,18 +1,24 @@
 /**
  * Approved TUNILOV monetization policy.
  *
- * This is configuration only: no payment collection, credit issuance, wallet
- * ledger, or provider payout is enabled by this file. Those flows must be
- * implemented server-side and connected to a verified payment provider.
+ * Configuration only. It does not enable or implement payment collection,
+ * credit issuance, KYC, wallet ledger writes, or provider payouts.
+ * Those flows must remain server-gated and require contracted providers.
  */
 export const MAX_DAILY_REWARDED_ADS = 10;
 
 export const monetizationPolicy = Object.freeze({
+  market: 'TN',
+  supportedCountries: Object.freeze(['TN']),
   currency: 'TND',
-  topUpPlatformFeeRate: 0.10,
-  providerWithdrawalCommissionRate: 0.20,
+  creditsPerTnd: 1000,
+  topUpPlatformFeeRate: 0.05,
+  providerWithdrawalCommissionRate: 0.10,
   minimumProviderWithdrawal: 100,
   payoutProviderFees: 'pass-through-at-actual-confirmed-cost',
+  internationalPaymentsEnabled: false,
+  domesticCardTopUpsEnabled: false,
+  d17TopUpsEnabled: false,
   paymentsEnabled: false,
   withdrawalsEnabled: false,
   creditPackages: Object.freeze([
@@ -35,7 +41,7 @@ export function calculateTopUp(packageTnd) {
 
 export function calculateProviderWithdrawal(grossTnd, actualPayoutFeeTnd = 0) {
   if (!Number.isFinite(grossTnd) || grossTnd < monetizationPolicy.minimumProviderWithdrawal) {
-    throw new Error('The minimum provider withdrawal is 100 TND.');
+    throw new Error('The minimum withdrawal is 100 TND.');
   }
   if (!Number.isFinite(actualPayoutFeeTnd) || actualPayoutFeeTnd < 0) {
     throw new Error('The confirmed payout fee must be a non-negative amount.');
