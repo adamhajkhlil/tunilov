@@ -58,7 +58,7 @@ function Avatar({src,name,size='md'}) {
   return <span className={'avatar '+size}>{src ? <img src={src} alt=""/> : <b>{(name||'T').slice(0,1).toUpperCase()}</b>}</span>;
 }
 function App() {
-  const [session,setSession] = useState(null), [profile,setProfile] = useState(null), [tab,setTab] = useState('home');
+  const [session,setSession] = useState(null), [profile,setProfile] = useState(null), [tab,setTab] = useState('home'), [openSocialNotifications,setOpenSocialNotifications] = useState(false);
   const [updateRelease,setUpdateRelease] = useState(null), [downloadingUpdate,setDownloadingUpdate] = useState(false), [updateReady,setUpdateReady] = useState(false), [updateProgress,setUpdateProgress] = useState(0), [installPermissionNeeded,setInstallPermissionNeeded] = useState(false), [updateError,setUpdateError] = useState('');
   const [theme,setTheme] = useState(localStorage.getItem('tunilov-theme') || 'dark');
   const [intro,setIntro] = useState(!sessionStorage.getItem('tunilov-intro'));
