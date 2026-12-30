@@ -30,6 +30,8 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Run monetization and gift policy tests
+        run: npm test
       - name: Build web assets
         run: npm run build
         env:
