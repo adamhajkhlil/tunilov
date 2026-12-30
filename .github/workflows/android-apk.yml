@@ -75,6 +75,9 @@ jobs:
           android='{http://schemas.android.com/apk/res/android}'
           application=root.find('application')
           if application is None: raise SystemExit('Android application tag not found')
+          for permission in ('android.permission.CAMERA','android.permission.RECORD_AUDIO','android.permission.MODIFY_AUDIO_SETTINGS','android.permission.WAKE_LOCK'):
+              if not any(x.tag=='uses-permission' and x.get(android+'name')==permission for x in root.findall('uses-permission')):
+                  node=ET.Element('uses-permission');node.set(android+'name',permission);root.insert(list(root).index(application),node)
           meta=next((x for x in application.findall('meta-data') if x.get(android+'name')=='com.google.android.gms.ads.APPLICATION_ID'),None)
           if meta is None:
               meta=ET.SubElement(application,'meta-data');meta.set(android+'name','com.google.android.gms.ads.APPLICATION_ID')
