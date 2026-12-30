@@ -22,8 +22,8 @@
 - New server-side flags are created and default false: financial_operations_enabled, domestic_card_topups_enabled, d17_topups_enabled, creator_payouts_enabled.
 - private.creator_kyc_status and private.creator_payout_accounts store provider references/status only. Do not store identity-document images, full bank account numbers, card data or face templates in these tables.
 - The withdrawal RPC now refuses requests unless creator payout is explicitly enabled, provider KYC is verified, and the creator has a verified Wafacash cash-pickup beneficiary record. No alternate payout method is permitted.
-- Creator withdrawal commission is 10%; buyer top-up platform fee is 5%. Payment operations remain disabled.
-- Existing wallet ledger conversion currently uses 1,000 T Coins = 1 TND. The Gemini gift-chart labels appear to imply a different conversion (100 coins = 1 TND). Do not enable sales, update gift prices or issue payouts until the owner confirms one authoritative conversion and the entire package/gift/withdrawal ledger is reconciled.
+- Buyer top-up platform fee is 10% and is added to the buyer's purchase amount. Creator withdrawal commission is 20% and is deducted from creator gross earnings; actual confirmed Wafacash/provider payout fees are additional and must be shown separately. Minimum creator withdrawal is 100 TND. Payment and payout operations remain disabled.
+- The fixed conversion is 1 TND = 1,000 T Coins. The TND prices printed on the owner's ten-gift artwork are authoritative; calculate each catalogue coin price from that TND value and the fixed conversion. If printed coin labels conflict with that conversion, do not copy those labels into the live catalogue. The ten catalogue entries must remain reconciled with the owner-approved TND values.
 
 ## Phase 1 — Establish the company
 
