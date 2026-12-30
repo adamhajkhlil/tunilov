@@ -17,6 +17,8 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
   const [storyBusy, setStoryBusy] = useState(false);
   const [giftCatalog,setGiftCatalog]=useState([]);
   const [giftTarget,setGiftTarget]=useState(null);
+  const [profileTarget,setProfileTarget]=useState(null);
+  const [profileStats,setProfileStats]=useState({followers:0,following:0,posts:0,reels:0});
   const [giftBusy,setGiftBusy]=useState(false);
   const [receivedGift,setReceivedGift]=useState(null);
   const storyInput = useRef(null);
@@ -66,6 +68,16 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
   },[posts,reels,followedSet]);
   const unread=notifications.filter(n=>!n.read_at).length;
 
+  async function openProfile(person){
+    setProfileTarget(person);
+    const [followers,followingCount,postCount,reelCount]=await Promise.all([
+      supabase.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',person.id),
+      supabase.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',person.id),
+      supabase.from('posts').select('id',{count:'exact',head:true}).eq('user_id',person.id),
+      supabase.from('reels').select('id',{count:'exact',head:true}).eq('user_id',person.id)
+    ]);
+    setProfileStats({followers:followers.count||0,following:followingCount.count||0,posts:postCount.count||0,reels:reelCount.count||0});
+  }
   async function toggleFollow(person){
     const isFollowing=followedSet.has(person.id);
     const result=isFollowing
@@ -166,7 +178,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     </section>
     <section className="social-panel">
       <div className="social-panel-head"><h2><Users size={19}/> Suggested for you</h2><span>Discover creators beyond your follows</span></div>
-      {suggestions.length?<div className="social-suggestions">{suggestions.map(p=><article className="social-suggestion" key={p.id}><img src={p.avatar_url||''} alt=""/><div><b>{p.display_name||'TUNILOV member'}</b><small>{p.city||'Tunisia'} · {p.bio||'Discover their posts and stories'}</small></div><button className="outline-btn compact" onClick={()=>void toggleFollow(p)}><UserPlus size={15}/> Follow</button><button className="outline-btn compact" onClick={()=>setGiftTarget(p)}><Gift size={15}/> Gift</button></article>)}</div>:<p className="social-muted">You are following everyone currently suggested. New creators will appear here as the community grows.</p>}
+      {suggestions.length?<div className="social-suggestions">{suggestions.map(p=><article className="social-suggestion" key={p.id}><img src={p.avatar_url||''} alt=""/><div><button className="social-profile-name" onClick={()=>void openProfile(p)}><b>{p.display_name||'TUNILOV member'}</b></button><small>{p.city||'Tunisia'} · {p.bio||'Discover their posts and stories'}</small></div><button className="outline-btn compact" onClick={()=>void toggleFollow(p)}><UserPlus size={15}/> Follow</button><button className="outline-btn compact" onClick={()=>setGiftTarget(p)}><Gift size={15}/> Gift</button></article>)}</div>:<p className="social-muted">You are following everyone currently suggested. New creators will appear here as the community grows.</p>}
     </section>
     <section className="social-panel">
       <div className="social-panel-head"><h2>Following & creator alerts</h2><span>Choose what you hear about from each creator</span></div>
@@ -175,12 +187,13 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     <section className="social-panel">
       <div className="social-panel-head"><h2>Your feed</h2><span>Followed creators first · community discovery after</span></div>
       {feed.length?feed.map(item=><article className="social-feed-card" key={item._kind+'-'+item.id}>
-        <div className="social-feed-author"><img src={item.profiles?.avatar_url||''} alt=""/><div><b>{item.profiles?.display_name||'TUNILOV member'}</b><small>{new Date(item.created_at).toLocaleString()} · {item._kind==='reel'?'Reel':'Post'}</small></div>{item.user_id!==userId&&<><button className="outline-btn compact" onClick={()=>void toggleFollow({id:item.user_id,display_name:item.profiles?.display_name})}>{followedSet.has(item.user_id)?'Following':'Follow'}</button><button className="outline-btn compact" onClick={()=>setGiftTarget({id:item.user_id,display_name:item.profiles?.display_name})}><Gift size={15}/> Gift</button></>}</div>
+        <div className="social-feed-author"><img src={item.profiles?.avatar_url||''} alt=""/><div><button className="social-profile-name" onClick={()=>void openProfile({id:item.user_id,display_name:item.profiles?.display_name,avatar_url:item.profiles?.avatar_url})}><b>{item.profiles?.display_name||'TUNILOV member'}</b></button><small>{new Date(item.created_at).toLocaleString()} · {item._kind==='reel'?'Reel':'Post'}</small></div>{item.user_id!==userId&&<><button className="outline-btn compact" onClick={()=>void toggleFollow({id:item.user_id,display_name:item.profiles?.display_name})}>{followedSet.has(item.user_id)?'Following':'Follow'}</button><button className="outline-btn compact" onClick={()=>setGiftTarget({id:item.user_id,display_name:item.profiles?.display_name})}><Gift size={15}/> Gift</button></>}</div>
         {item._kind==='reel'?<video src={item.video_url} controls playsInline preload="metadata"/>:item.media_type==='video'?<video src={item.media_url} controls playsInline preload="metadata"/>:<img className="social-feed-media" src={item.media_url} alt="Community post"/>}
         {item.caption&&<p>{item.caption}</p>}
         <div className="social-feed-actions"><button className={((item._kind==='reel'?likedReels:likedPosts).includes(item.id))?'liked':''} onClick={()=>void toggleLike(item)}><Heart size={18}/> {((item._kind==='reel'?likedReels:likedPosts).includes(item.id))?'Liked':'Like'}</button><button onClick={()=>void comment(item)}><MessageCircle size={18}/> Comment</button><button onClick={()=>{void navigator.clipboard?.writeText(location.origin+'/#'+item._kind+'/'+item.id);notify('Link copied if your browser allows clipboard access.');}}><Send size={17}/> Share</button></div>
       </article>):<div className="social-empty-feed"><SparklesIcon/><h3>Your feed is getting started.</h3><p>Follow suggested creators, share your first post or watch Reels. TUNILOV will keep showing community discovery instead of leaving your feed empty.</p><button className="gold-btn compact" onClick={onCreatePost}><Plus size={16}/> Share a moment</button></div>}
     </section>
+    {profileTarget&&<div className="social-story-viewer" onClick={()=>setProfileTarget(null)}><section className="social-profile-modal" onClick={e=>e.stopPropagation()}><button className="social-story-close" onClick={()=>setProfileTarget(null)}><X/></button><img className="social-profile-avatar" src={profileTarget.avatar_url||''} alt=""/><h2>{profileTarget.display_name||profileTarget.username||'TUNILOV member'}</h2><p>{profileTarget.city||'Tunisia'} · {profileTarget.bio||'No bio yet.'}</p><div className="social-profile-stats"><span><b>{profileStats.posts}</b><small>Posts</small></span><span><b>{profileStats.reels}</b><small>Reels</small></span><span><b>{profileStats.followers}</b><small>Followers</small></span><span><b>{profileStats.following}</b><small>Following</small></span></div><div className="social-profile-actions"><button className="gold-btn compact" onClick={()=>void toggleFollow(profileTarget)}>{followedSet.has(profileTarget.id)?'Following':'Follow'}</button><button className="outline-btn compact" onClick={()=>{setGiftTarget(profileTarget);setProfileTarget(null);}}><Gift size={15}/> Send gift</button></div></section></div>}
     {giftTarget&&<div className="social-story-viewer" onClick={()=>setGiftTarget(null)}><section className="social-gift-modal" onClick={e=>e.stopPropagation()}><div className="social-panel-head"><h2>Send a gift to {giftTarget.display_name||'this member'}</h2><button onClick={()=>setGiftTarget(null)}><X/></button></div><p className="social-muted">Gift value is credited to the recipient’s earned wallet balance.</p><div className="social-gift-grid">{giftCatalog.map(gift=><button key={gift.id} disabled={giftBusy} onClick={()=>void sendAccountGift(giftTarget,gift)}><span>{gift.id==='kitsune'?'🦊':<i className={'mythical-art art-'+gift.artwork_key} style={{backgroundImage:'url('+import.meta.env.BASE_URL+'gifts/mythical-sprite.webp)'}}/>}</span><b>{gift.name}</b><small>{Number(gift.credit_price).toLocaleString()} Tuni Coins</small></button>)}</div></section></div>}
     {receivedGift&&<div className="social-received-gift">{receivedGift.gift_id==='kitsune'?<span>🦊</span>:<i className={'mythical-art art-'+receivedGift.gift_id} style={{backgroundImage:'url('+import.meta.env.BASE_URL+'gifts/mythical-sprite.webp)'}}/>}<b>GIFT RECEIVED</b><span>{receivedGift.gift_id} × {receivedGift.quantity}</span><small>Added to your creator earnings</small></div>}
     {storyOpen&&<div className="social-story-viewer" onClick={()=>setStoryOpen(null)}><button className="social-story-close"><X/></button>{storyOpen.media_type==='video'?<video src={storyOpen.media_url} autoPlay controls playsInline/>:<img src={storyOpen.media_url} alt="Story"/>}<div><b>{storyOpen.profiles?.display_name||'TUNILOV member'}</b>{storyOpen.caption&&<p>{storyOpen.caption}</p>}</div></div>}
