@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play, Gift } from 'lucide-react';
+import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play, Gift, Search } from 'lucide-react';
 import '../social-hub.css';
 
 export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify, forceNotifications=false, onNotificationsShown, onRefresh }) {
@@ -20,6 +20,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
   const [giftTarget,setGiftTarget]=useState(null);
   const [profileTarget,setProfileTarget]=useState(null);
   const [profileStats,setProfileStats]=useState({followers:0,following:0,posts:0,reels:0});
+  const [searchText,setSearchText]=useState('');
   const [giftBusy,setGiftBusy]=useState(false);
   const [receivedGift,setReceivedGift]=useState(null);
   const storyInput = useRef(null);
@@ -84,6 +85,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     });
   },[posts,reels,followedSet]);
   const unread=notifications.filter(n=>!n.read_at).length;
+  const searchResults=useMemo(()=>{const q=searchText.trim().toLowerCase();return q?people.filter(p=>(p.display_name||'').toLowerCase().includes(q)||(p.username||'').toLowerCase().includes(q)||(p.city||'').toLowerCase().includes(q)).slice(0,8):[];},[people,searchText]);
 
   async function openProfile(person){
     const full=people.find(p=>p.id===person.id)||person;
@@ -184,6 +186,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
         <button className="gold-btn compact" onClick={onCreatePost}><Plus size={16}/> Create</button>
       </div>
     </div>
+    <div className="social-search"><Search size={17}/><input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="Find people by name, username or city…"/>{searchText&&<button onClick={()=>setSearchText('')}><X size={15}/></button>}{searchResults.length>0&&<div className="social-search-results">{searchResults.map(person=><button key={person.id} onClick={()=>{void openProfile(person);setSearchText('');}}><img src={person.avatar_url||''} alt=""/><span><b>{person.display_name||person.username||'Member'}</b><small>@{person.username||'member'} · {person.city||'Tunisia'}</small></span><UserPlus size={16}/></button>)}</div>}</div>
     {preferencesOpen&&<section className="social-panel"><div className="social-panel-head"><h2>Notification preferences</h2><button onClick={()=>setPreferencesOpen(false)}><X size={17}/></button></div><div className="social-pref-grid">{[['follows','New followers'],['posts','Posts'],['reels','Reels'],['stories','Stories'],['live_sessions','Live sessions'],['gifts','Gifts'],['likes_and_reactions','Likes and reactions'],['comments','Comments'],['messages','Messages'],['calls','Calls'],['system','Account and safety']].map(([key,label])=><label key={key}><span>{label}</span><input type="checkbox" checked={!!preferences[key]} onChange={e=>setPreferences(p=>({...p,[key]:e.target.checked}))}/></label>)}</div><button className="gold-btn compact" onClick={savePreferences}>Save preferences</button></section>}
     {notificationsOpen&&<section className="social-panel social-notifications"><div className="social-panel-head"><h2>Notifications</h2><button onClick={()=>setNotificationsOpen(false)}><X size={17}/></button></div>{notifications.length?notifications.map(n=><button className={'social-notification '+(!n.read_at?'unread':'')} key={n.id} onClick={()=>void markRead(n)}><b>{n.title}</b><span>{n.body||n.notification_type}</span><small>{new Date(n.created_at).toLocaleString()}</small></button>):<p className="social-muted">Your notifications will appear here.</p>}</section>}
     <section className="social-panel">
