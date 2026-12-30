@@ -18,3 +18,8 @@
 .update-emblem.brand-emblem{width:68px;height:68px;border-radius:15px;background:transparent;object-fit:contain;margin:0 0 18px}
 .mini-mark,.mobile-brand>span{background:transparent;padding:0}
 .mini-mark img,.mobile-brand>span img{object-fit:contain;border-radius:10px}
+
+.wallet-total{border-color:rgba(212,175,55,.45)}
+.status-pill{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold,#d6b45b);border:1px solid rgba(212,175,55,.35);border-radius:999px;padding:5px 9px}
+.profile-form input,.profile-form select{width:100%;margin-top:7px}
+@media(max-width:700px){.wallet-total strong{font-size:24px}.link-add input{min-width:0}}
