@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play, Gift } from 'lucide-react';
 import '../social-hub.css';
 
-export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify }) {
+export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify, forceNotifications=false, onNotificationsShown }) {
   const [following, setFollowing] = useState([]);
   const [stories, setStories] = useState([]);
   const [liveRooms, setLiveRooms] = useState([]);
@@ -43,6 +43,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
   };
 
   useEffect(()=>{ void refresh(); },[userId]);
+  useEffect(()=>{if(forceNotifications){setNotificationsOpen(true);onNotificationsShown?.();}},[forceNotifications]);
   useEffect(()=>{
     const channel=supabase.channel('social-hub-'+userId)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'user_id=eq.'+userId},payload=>setNotifications(rows=>[payload.new,...rows].slice(0,40)))
