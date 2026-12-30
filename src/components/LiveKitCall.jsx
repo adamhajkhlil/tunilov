@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export default function LiveKitCall({token,serverUrl,callType='video',canPublish=true,onEnd}) {
+export default function LiveKitCall({token,serverUrl,callType='video',canPublish=true,live=false,onGift,onEnd}) {
   const remoteRef=useRef(null);
   const localRef=useRef(null);
   const [status,setStatus]=useState('Connecting…');
@@ -42,5 +42,5 @@ export default function LiveKitCall({token,serverUrl,callType='video',canPublish
     })().catch(e=>{if(mounted)setError(e?.message||'Unable to connect to the media service.');});
     return ()=>{mounted=false;if(room)room.disconnect();if(remoteRef.current)remoteRef.current.replaceChildren();};
   },[token,serverUrl,callType,canPublish]);
-  return <div className="livekit-call"><div className="call-status">{error||status}</div>{canPublish&&callType==='video'&&<video ref={localRef} className="local-video" autoPlay muted playsInline/>}<div ref={remoteRef} className="remote-media"/><button onClick={onEnd}>End call</button></div>;
+  return <div className="livekit-call"><div className="call-status">{error||status}</div>{canPublish&&callType==='video'&&<video ref={localRef} className="local-video" autoPlay muted playsInline/>}<div ref={remoteRef} className="remote-media"/><div className="call-controls">{live&&<button onClick={onGift}>Send gift</button>}<button onClick={onEnd}>{live?(canPublish?'End Live':'Leave Live'):'End call'}</button></div></div>;
 }
