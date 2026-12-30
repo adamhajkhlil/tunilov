@@ -129,6 +129,9 @@ function App() {
     else { setProfile(null); setPeople([]); setLinks([]); setPosts([]); setReels([]); }
   },[session?.user?.id,session?.user?.updated_at]);
   async function loadAccount(uid) {
+    const {data:accountStatus,error:statusError}=await supabase.rpc('get_my_account_status');
+    const status=Array.isArray(accountStatus)?accountStatus[0]:accountStatus;
+    if(!statusError&&status?.is_suspended){notify('This account is currently suspended. '+(status.suspension_reason||'Contact TUNILOV support for help.'));await supabase.auth.signOut();return;}
     let [{data:p},{data:l},{data:pr},{data:u},{data:po},{data:re},{data:pd}] = await Promise.all([
       supabase.from('profiles').select('id,username,display_name,bio,city,avatar_url,relationship_intents,languages,interests').eq('id',uid).maybeSingle(),
       supabase.from('profile_links').select('*').eq('user_id',uid),
