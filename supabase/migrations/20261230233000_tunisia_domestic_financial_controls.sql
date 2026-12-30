@@ -24,7 +24,7 @@ create table if not exists private.creator_kyc_status (
 create table if not exists private.creator_payout_accounts (
   user_id uuid primary key references auth.users(id) on delete cascade,
   country_code char(2) not null default 'TN' check (country_code = 'TN'),
-  payout_method text not null check (payout_method in ('tn_bank_account','tn_payment_account')),
+  payout_method text not null check (payout_method = 'wafacash_cash_pickup'),
   provider_code text,
   provider_account_ref text,
   account_last4 text,
@@ -53,6 +53,8 @@ declare
   v_kyc_country text;
   v_payout_country text;
   v_payout_verified timestamptz;
+  v_payout_method text;
+  v_provider_code text;
 begin
   if v_uid is null then raise exception 'Authentication required'; end if;
 
@@ -66,10 +68,13 @@ begin
     raise exception 'Complete identity verification with TUNILOV approved Tunisian financial partner before requesting a withdrawal.';
   end if;
 
-  select country_code,verified_at into v_payout_country,v_payout_verified
+  select country_code,verified_at,payout_method,provider_code
+    into v_payout_country,v_payout_verified,v_payout_method,v_provider_code
   from private.creator_payout_accounts where user_id=v_uid;
-  if v_payout_country is distinct from 'TN' or v_payout_verified is null then
-    raise exception 'A verified Tunisian bank or payment account in your own name is required.';
+  if v_payout_country is distinct from 'TN' or v_payout_verified is null
+     or v_payout_method is distinct from 'wafacash_cash_pickup'
+     or upper(coalesce(v_provider_code,'')) is distinct from 'WAFACASH' then
+    raise exception 'Only verified Wafacash cash pickup is supported. No bank or D17 fallback is available.';
   end if;
 
   if p_amount is null or p_amount < 100000 or p_amount > 1000000000 then
@@ -100,7 +105,7 @@ begin
   ) values(
     v_uid,'withdrawal_reserve',-p_amount,p_amount,'withdrawal',v_id::text,
     'withdrawal:'||v_id::text,
-    jsonb_build_object('gross_tnd',v_gross_tnd,'platform_commission_tnd',v_commission_tnd,'commission_rate',0.20)
+    jsonb_build_object('gross_tnd',v_gross_tnd,'platform_commission_tnd',v_commission_tnd,'commission_rate',0.20,'payout_method','wafacash_cash_pickup','payout_provider','WAFACASH')
   );
   return v_id;
 end;
