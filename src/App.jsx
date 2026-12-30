@@ -190,11 +190,13 @@ function App() {
         if (authError) throw authError;
       } else {
         const redirectTo = window.location.origin + window.location.pathname;
-        const { error: authError } = await supabase.auth.signInWithOAuth({
+        const { data: authData, error: authError } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo, scopes: 'openid email profile' }
+          options: { redirectTo, scopes: 'openid email profile', skipBrowserRedirect: true }
         });
         if (authError) throw authError;
+        if (!authData?.url) throw new Error('Google sign-in did not return a redirect URL. Check the Supabase Google provider and allowed redirect URLs.');
+        window.location.assign(authData.url);
       }
     } catch (e) {
       const message = String(e?.message || e || '');
