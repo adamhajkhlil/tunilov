@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTopUp, calculateProviderWithdrawal, monetizationPolicy } from '../src/config/monetization.js';
+import { calculateTopUp, calculateProviderWithdrawal, monetizationPolicy, MAX_DAILY_REWARDED_ADS } from '../src/config/monetization.js';
 import { liveGifts, TUNI_COINS_PER_TND, getLiveGift } from '../src/config/liveGifts.js';
 
 test('provider integrations remain disabled until credentials and providers are configured', () => {
@@ -38,4 +38,8 @@ test('mythical gift catalogue has ten unique, consistently valued entries', () =
     assert.equal(getLiveGift(gift.id), gift);
   }
   assert.equal(getLiveGift('not-a-gift'), null);
+});
+
+test('daily verified rewarded-ad cap is ten', () => {
+  assert.equal(MAX_DAILY_REWARDED_ADS, 10);
 });
