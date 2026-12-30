@@ -1,22 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TUNILOV gold T emblem">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TUNILOV crowned gold T with laurel">
 <defs>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a6"/><stop offset=".22" stop-color="#f7cf61"/><stop offset=".52" stop-color="#bd7e16"/><stop offset=".76" stop-color="#ffe18a"/><stop offset="1" stop-color="#a9660b"/></linearGradient>
- <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff2bd"/><stop offset=".5" stop-color="#d99b26"/><stop offset="1" stop-color="#8f5709"/></linearGradient>
- <radialGradient id="bg" cx="50%" cy="35%" r="80%"><stop stop-color="#211a0e"/><stop offset="1" stop-color="#050505"/></radialGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5c8"/><stop offset=".2" stop-color="#f4d477"/><stop offset=".48" stop-color="#a86d13"/><stop offset=".7" stop-color="#ffe9a0"/><stop offset="1" stop-color="#8b520b"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff1b0"/><stop offset=".45" stop-color="#c38a24"/><stop offset="1" stop-color="#69400a"/></linearGradient>
+ <radialGradient id="bg" cx="50%" cy="34%" r="82%"><stop stop-color="#252525"/><stop offset=".65" stop-color="#111"/><stop offset="1" stop-color="#030303"/></radialGradient>
+ <pattern id="hex" width="28" height="24" patternUnits="userSpaceOnUse"><path d="M7 1H21L27 12 21 23H7L1 12Z" fill="none" stroke="#9a7b42" stroke-width="1" opacity=".16"/></pattern>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
 </defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<rect x="30" y="30" width="452" height="452" rx="88" fill="none" stroke="#9c6716" stroke-width="13" opacity=".55"/>
-<rect x="35" y="35" width="442" height="442" rx="82" fill="none" stroke="url(#gold)" stroke-width="5"/>
-<rect x="43" y="43" width="426" height="426" rx="75" fill="none" stroke="#ffe6a0" stroke-width="1.5" opacity=".45"/>
-<path d="M151 170 A139 139 0 0 1 361 170" fill="none" stroke="#7e4c08" stroke-width="24" stroke-linecap="butt"/>
-<path d="M151 164 A139 139 0 0 1 361 164" fill="none" stroke="url(#gold)" stroke-width="18" stroke-linecap="butt"/>
-<path d="M106 211 A177 177 0 0 0 210 401 L239 430 A203 203 0 0 1 82 211" fill="none" stroke="#8b570d" stroke-width="2" opacity=".8"/>
-<path d="M406 211 A177 177 0 0 1 302 401 L273 430 A203 203 0 0 0 430 211" fill="none" stroke="#8b570d" stroke-width="2" opacity=".8"/>
-<path d="M102 207 A177 177 0 0 0 218 399 L239 420 A196 196 0 0 1 85 207" fill="none" stroke="url(#gold)" stroke-width="13"/>
-<path d="M410 207 A177 177 0 0 1 294 399 L273 420 A196 196 0 0 0 427 207" fill="none" stroke="url(#gold)" stroke-width="13"/>
-<path d="M105 153 H407 L370 203 Q354 222 326 222 H292 Q274 222 274 244 V343 Q274 358 263 371 L256 382 L249 371 Q238 358 238 343 V244 Q238 222 220 222 H186 Q158 222 142 203 Z" fill="#5f3908" opacity=".6" transform="translate(0 7)"/>
-<path d="M105 148 H407 L369 195 Q354 214 326 214 H291 Q267 214 267 241 V340 Q267 355 256 369 Q245 355 245 340 V241 Q245 214 221 214 H186 Q158 214 143 195 Z" fill="url(#gold)" stroke="url(#edge)" stroke-width="4" stroke-linejoin="round"/>
-<path d="M126 158 H386" stroke="#fff4c7" stroke-width="3" stroke-linecap="round" opacity=".75"/>
-<path d="M256 245 V356" stroke="#fff2bd" stroke-width="2" opacity=".35"/>
+<rect width="512" height="512" rx="116" fill="#020202"/>
+<rect x="15" y="15" width="482" height="482" rx="104" fill="#090909" stroke="#292929" stroke-width="16"/>
+<rect x="31" y="31" width="450" height="450" rx="88" fill="url(#bg)"/>
+<rect x="31" y="31" width="450" height="450" rx="88" fill="url(#hex)"/>
+<rect x="34" y="34" width="444" height="444" rx="84" fill="none" stroke="#8a611c" stroke-width="16" opacity=".65"/>
+<rect x="39" y="39" width="434" height="434" rx="79" fill="none" stroke="url(#rim)" stroke-width="7" filter="url(#glow)"/>
+<path d="M70 60L86 43 101 60M411 60L426 43 442 60M70 452L86 469 101 452M411 452L426 469 442 452" fill="none" stroke="#fff0b3" stroke-width="3" opacity=".75"/>
+<!-- crown -->
+<path d="M190 125L207 83L238 108L256 67L274 108L305 83L322 125L313 143H199Z" fill="url(#gold)" stroke="#ffe8a1" stroke-width="3" stroke-linejoin="round"/>
+<path d="M201 131H311" stroke="#fff5cc" stroke-width="4" opacity=".8"/>
+<circle cx="207" cy="82" r="6" fill="#fff0b5"/><circle cx="256" cy="66" r="7" fill="#fff5c9"/><circle cx="305" cy="82" r="6" fill="#fff0b5"/>
+<!-- laurel branches -->
+<g fill="url(#gold)" stroke="#9a6818" stroke-width="2">
+ <path d="M122 251Q78 294 111 385Q148 431 220 433Q151 407 127 358Q108 314 122 251Z"/>
+ <path d="M390 251Q434 294 401 385Q364 431 292 433Q361 407 385 358Q404 314 390 251Z"/>
+ <path d="M108 288Q75 268 77 241Q105 245 121 273Z"/><path d="M112 325Q75 313 67 286Q96 283 119 309Z"/><path d="M132 365Q97 362 82 339Q111 329 138 350Z"/><path d="M162 398Q130 406 108 389Q131 371 164 384Z"/>
+ <path d="M404 288Q437 268 435 241Q407 245 391 273Z"/><path d="M400 325Q437 313 445 286Q416 283 393 309Z"/><path d="M380 365Q415 362 430 339Q401 329 374 350Z"/><path d="M350 398Q382 406 404 389Q381 371 348 384Z"/>
+</g>
+<path d="M112 251Q143 339 213 407M400 251Q369 339 299 407" fill="none" stroke="#f5d77e" stroke-width="4" opacity=".7"/>
+<!-- stylized T monogram -->
+<path d="M132 166H380L349 205Q337 220 312 220H287Q270 220 270 241V337Q270 356 256 373Q242 356 242 337V241Q242 220 225 220H200Q175 220 163 205Z" fill="#5e3a0b" opacity=".8" transform="translate(0 8)" filter="url(#shadow)"/>
+<path d="M132 159H380L349 198Q337 213 312 213H287Q270 213 270 234V330Q270 350 256 367Q242 350 242 330V234Q242 213 225 213H200Q175 213 163 198Z" fill="url(#gold)" stroke="#ffe8a0" stroke-width="4" stroke-linejoin="round"/>
+<path d="M151 169H361" stroke="#fff7d4" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+<path d="M256 235V348" stroke="#fff5cb" stroke-width="3" opacity=".38"/>
+<path d="M256 367L242 349M256 367L270 349" stroke="#7d4b0c" stroke-width="3"/>
 </svg>
