@@ -5,6 +5,8 @@
  * ledger, or provider payout is enabled by this file. Those flows must be
  * implemented server-side and connected to a verified payment provider.
  */
+export const MAX_DAILY_REWARDED_ADS = 10;
+
 export const monetizationPolicy = Object.freeze({
   currency: 'TND',
   topUpPlatformFeeRate: 0.05,
