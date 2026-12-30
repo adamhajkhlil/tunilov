@@ -44,23 +44,25 @@ jobs:
       - name: Apply TUNILOV gold launcher icon
         run: |
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
+          sudo apt-get install -y python3-pil
           python3 - <<'PY'
           from pathlib import Path
-          import subprocess
+          from PIL import Image
 
           root = Path('android/app/src/main/res')
+          source = Image.open('public/tunilov-logo-option3.webp').convert('RGBA')
           sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
           for density, size in sizes.items():
               folder = root / f'mipmap-{density}'
               folder.mkdir(parents=True, exist_ok=True)
-              for name in ('ic_launcher.png', 'ic_launcher_round.png'):
-                  subprocess.run(['rsvg-convert', '-w', str(size), '-h', str(size), 'public/icon.svg', '-o', str(folder / name)], check=True)
+              icon = source.resize((size, size), Image.Resampling.LANCZOS)
+              icon.save(folder / 'ic_launcher.png', optimize=True)
+              icon.save(folder / 'ic_launcher_round.png', optimize=True)
           adaptive = root / 'mipmap-anydpi-v26'
           if adaptive.exists():
               for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
                   (adaptive / name).unlink(missing_ok=True)
-          print('Applied TUNILOV gold emblem to all Android launcher densities.')
+          print('Applied the exact selected TUNILOV option 3 artwork to Android launcher densities.')
           PY
       - name: Sync Capacitor
         run: npx cap sync android
