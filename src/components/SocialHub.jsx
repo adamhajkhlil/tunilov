@@ -13,6 +13,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
   const [storyOpen, setStoryOpen] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [creatorSettings,setCreatorSettings]=useState({});
   const [storyBusy, setStoryBusy] = useState(false);
   const [giftCatalog,setGiftCatalog]=useState([]);
   const [giftTarget,setGiftTarget]=useState(null);
@@ -34,7 +35,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     if (!l.error) setLiveRooms((l.data || []).filter(x=>x.status==='live').map(x=>({...x,profiles:{display_name:x.host_name,avatar_url:x.host_avatar}})));
     if (!catalog.error) setGiftCatalog(catalog.data || []);
     if (!n.error) setNotifications(n.data || []);
-    if (pref.data) setPreferences(p=>({...p,...pref.data}));
+    if (pref.data) {setPreferences(p=>({...p,...pref.data}));setCreatorSettings(pref.data.followed_user_settings||{});}
     const postIds=posts.map(x=>x.id).filter(Boolean);
     const reelIds=reels.map(x=>x.id).filter(Boolean);
     if(postIds.length){const {data}=await supabase.from('post_likes').select('post_id').eq('user_id',userId).in('post_id',postIds);setLikedPosts((data||[]).map(x=>x.post_id));}
@@ -54,6 +55,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
 
   const followedSet=useMemo(()=>new Set(following),[following]);
   const suggestions=useMemo(()=>people.filter(p=>p.id!==userId&&!followedSet.has(p.id)).slice(0,12),[people,userId,followedSet]);
+  const followedPeople=useMemo(()=>people.filter(p=>followedSet.has(p.id)),[people,followedSet]);
   const feed=useMemo(()=>{
     const all=[...posts.map(p=>({...p,_kind:'post'})),...reels.map(r=>({...r,_kind:'reel'}))];
     return all.sort((a,b)=>{
@@ -111,6 +113,17 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     if(error){notify(error.message);return;}
     setGiftTarget(null);notify(gift.name+' sent to '+(person.display_name||'this member')+'.');
   }
+  async function toggleCreatorAlert(personId,category){
+    const current=creatorSettings[personId]||{};
+    const next={...creatorSettings,[personId]:{...current,[category]:current[category]===false?true:false}};
+    setCreatorSettings(next);
+    const {error}=await supabase.from('notification_preferences').upsert({user_id:userId,followed_user_settings:next,updated_at:new Date().toISOString()});
+    if(error){setCreatorSettings(creatorSettings);notify(error.message);}
+  }
+  async function openStory(story){
+    setStoryOpen(story);
+    if(story.user_id!==userId)await supabase.from('story_views').upsert({story_id:story.id,viewer_id:userId},{onConflict:'story_id,viewer_id'});
+  }
   async function markRead(notification){
     if(notification.read_at)return;
     const {error}=await supabase.from('user_notifications').update({read_at:new Date().toISOString()}).eq('id',notification.id).eq('user_id',userId);
@@ -141,7 +154,7 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
       <div className="social-panel-head"><h2>Stories</h2><span>24-hour moments</span></div>
       <div className="social-stories">
         <button className="social-story own" onClick={()=>storyInput.current?.click()} disabled={storyBusy}><span className="social-story-ring"><span className="social-story-add"><Plus/></span></span><b>{storyBusy?'Uploading…':'Your story'}</b></button>
-        {storyGroups.map(s=><button className="social-story" key={s.id} onClick={()=>setStoryOpen(s)}><span className="social-story-ring"><img src={s.profiles?.avatar_url||''} alt=""/></span><b>{s.profiles?.display_name||'Member'}</b></button>)}
+        {storyGroups.map(s=><button className="social-story" key={s.id} onClick={()=>void openStory(s)}><span className="social-story-ring"><img src={s.profiles?.avatar_url||''} alt=""/></span><b>{s.profiles?.display_name||'Member'}</b></button>)}
         {storyGroups.length===0&&suggestions.slice(0,5).map(p=><button className="social-story suggestion" key={p.id} onClick={()=>void toggleFollow(p)}><span className="social-story-ring"><img src={p.avatar_url||''} alt=""/></span><b>Follow {p.display_name||'creator'}</b></button>)}
       </div>
       <input ref={storyInput} hidden type="file" accept="image/*,video/*" onChange={e=>{const file=e.target.files?.[0];if(file)void publishStory(file);e.target.value='';}}/>
@@ -153,6 +166,10 @@ export default function SocialHub({ supabase, userId, profile, posts = [], reels
     <section className="social-panel">
       <div className="social-panel-head"><h2><Users size={19}/> Suggested for you</h2><span>Discover creators beyond your follows</span></div>
       {suggestions.length?<div className="social-suggestions">{suggestions.map(p=><article className="social-suggestion" key={p.id}><img src={p.avatar_url||''} alt=""/><div><b>{p.display_name||'TUNILOV member'}</b><small>{p.city||'Tunisia'} · {p.bio||'Discover their posts and stories'}</small></div><button className="outline-btn compact" onClick={()=>void toggleFollow(p)}><UserPlus size={15}/> Follow</button><button className="outline-btn compact" onClick={()=>setGiftTarget(p)}><Gift size={15}/> Gift</button></article>)}</div>:<p className="social-muted">You are following everyone currently suggested. New creators will appear here as the community grows.</p>}
+    </section>
+    <section className="social-panel">
+      <div className="social-panel-head"><h2>Following & creator alerts</h2><span>Choose what you hear about from each creator</span></div>
+      {followedPeople.length?followedPeople.map(person=><details className="social-follow-settings" key={person.id}><summary><img src={person.avatar_url||''} alt=""/><b>{person.display_name||person.username||'Creator'}</b><span>Manage alerts</span></summary><div>{[['posts','Posts'],['reels','Reels'],['stories','Stories'],['live_sessions','Live sessions'],['gifts','Gifts'],['likes_and_reactions','Likes & reactions'],['comments','Comments']].map(([key,label])=><label key={key}><span>{label}</span><input type="checkbox" checked={creatorSettings[person.id]?.[key]!==false} onChange={()=>void toggleCreatorAlert(person.id,key)}/></label>)}</div></details>):<p className="social-muted">Follow a creator to set individual alerts here.</p>}
     </section>
     <section className="social-panel">
       <div className="social-panel-head"><h2>Your feed</h2><span>Followed creators first · community discovery after</span></div>
