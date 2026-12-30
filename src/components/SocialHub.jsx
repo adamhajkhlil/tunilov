@@ -1,0 +1,155 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, Heart, MessageCircle, Plus, Radio, Send, UserPlus, Users, X, Play } from 'lucide-react';
+import './social-hub.css';
+
+export default function SocialHub({ supabase, userId, profile, posts = [], reels = [], people = [], onCreatePost, onOpenLive, notify }) {
+  const [following, setFollowing] = useState([]);
+  const [stories, setStories] = useState([]);
+  const [liveRooms, setLiveRooms] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [preferences, setPreferences] = useState({ follows:true, posts:true, reels:true, stories:true, live_sessions:true, gifts:true, likes_and_reactions:true, comments:true, messages:true, calls:true, system:true });
+  const [likedPosts, setLikedPosts] = useState([]);
+  const [likedReels, setLikedReels] = useState([]);
+  const [storyOpen, setStoryOpen] = useState(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [storyBusy, setStoryBusy] = useState(false);
+  const storyInput = useRef(null);
+
+  const refresh = async () => {
+    const [f, s, l, n, pref] = await Promise.all([
+      supabase.from('user_follows').select('followed_id').eq('follower_id', userId),
+      supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles(display_name,avatar_url,username)').gt('expires_at', new Date().toISOString()).order('created_at',{ascending:false}).limit(80),
+      supabase.from('live_rooms').select('id,host_id,title,visibility,status,started_at,entry_price_credits,profiles(display_name,avatar_url)').eq('status','live').eq('visibility','public').order('started_at',{ascending:false}).limit(20),
+      supabase.from('user_notifications').select('*').eq('user_id',userId).order('created_at',{ascending:false}).limit(40),
+      supabase.from('notification_preferences').select('*').eq('user_id',userId).maybeSingle()
+    ]);
+    if (!f.error) setFollowing((f.data || []).map(x=>x.followed_id));
+    if (!s.error) setStories(s.data || []);
+    if (!l.error) setLiveRooms(l.data || []);
+    if (!n.error) setNotifications(n.data || []);
+    if (pref.data) setPreferences(p=>({...p,...pref.data}));
+    const postIds=posts.map(x=>x.id).filter(Boolean);
+    const reelIds=reels.map(x=>x.id).filter(Boolean);
+    if(postIds.length){const {data}=await supabase.from('post_likes').select('post_id').eq('user_id',userId).in('post_id',postIds);setLikedPosts((data||[]).map(x=>x.post_id));}
+    if(reelIds.length){const {data}=await supabase.from('reel_likes').select('reel_id').eq('user_id',userId).in('reel_id',reelIds);setLikedReels((data||[]).map(x=>x.reel_id));}
+  };
+
+  useEffect(()=>{ void refresh(); },[userId]);
+  useEffect(()=>{
+    const channel=supabase.channel('social-hub-'+userId)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notifications',filter:'user_id=eq.'+userId},payload=>setNotifications(rows=>[payload.new,...rows].slice(0,40)))
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'stories'},()=>void supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles(display_name,avatar_url,username)').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(80).then(({data})=>setStories(data||[])))
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_rooms'},()=>void refresh())
+      .subscribe();
+    return ()=>{void supabase.removeChannel(channel);};
+  },[userId]);
+
+  const followedSet=useMemo(()=>new Set(following),[following]);
+  const suggestions=useMemo(()=>people.filter(p=>p.id!==userId&&!followedSet.has(p.id)).slice(0,12),[people,userId,followedSet]);
+  const feed=useMemo(()=>{
+    const all=[...posts.map(p=>({...p,_kind:'post'})),...reels.map(r=>({...r,_kind:'reel'}))];
+    return all.sort((a,b)=>{
+      const af=followedSet.has(a.user_id)?1:0, bf=followedSet.has(b.user_id)?1:0;
+      return bf-af || new Date(b.created_at)-new Date(a.created_at);
+    });
+  },[posts,reels,followedSet]);
+  const unread=notifications.filter(n=>!n.read_at).length;
+
+  async function toggleFollow(person){
+    const isFollowing=followedSet.has(person.id);
+    const result=isFollowing
+      ? await supabase.from('user_follows').delete().eq('follower_id',userId).eq('followed_id',person.id)
+      : await supabase.from('user_follows').insert({follower_id:userId,followed_id:person.id});
+    if(result.error){notify(result.error.message);return;}
+    setFollowing(rows=>isFollowing?rows.filter(id=>id!==person.id):[...rows,person.id]);
+    notify(isFollowing?'Unfollowed.':'You are now following '+(person.display_name||'this creator')+'.');
+  }
+  async function toggleLike(item){
+    const isReel=item._kind==='reel';
+    const table=isReel?'reel_likes':'post_likes';
+    const idField=isReel?'reel_id':'post_id';
+    const current=isReel?likedReels:likedPosts;
+    const setter=isReel?setLikedReels:setLikedPosts;
+    const liked=current.includes(item.id);
+    const result=liked
+      ? await supabase.from(table).delete().eq(idField,item.id).eq('user_id',userId)
+      : await supabase.from(table).insert({[idField]:item.id,user_id:userId});
+    if(result.error){notify(result.error.message);return;}
+    setter(rows=>liked?rows.filter(id=>id!==item.id):[...rows,item.id]);
+  }
+  async function comment(item){
+    const body=window.prompt('Write a comment (up to 2,000 characters):');
+    if(!body?.trim())return;
+    if(item._kind!=='post'){notify('Comments on Reels are being connected next.');return;}
+    const {error}=await supabase.from('post_comments').insert({post_id:item.id,user_id:userId,body:body.trim()});
+    if(error)notify(error.message);else notify('Comment posted.');
+  }
+  async function publishStory(file){
+    if(!file)return;
+    setStoryBusy(true);
+    const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
+    const path=userId+'/story-'+crypto.randomUUID()+'.'+ext;
+    const {error:uploadError}=await supabase.storage.from('posts').upload(path,file,{upsert:false,contentType:file.type});
+    if(uploadError){setStoryBusy(false);notify(uploadError.message);return;}
+    const {data:{publicUrl}}=supabase.storage.from('posts').getPublicUrl(path);
+    const {error}=await supabase.from('stories').insert({user_id:userId,media_url:publicUrl,media_type:file.type.startsWith('video/')?'video':'image'});
+    setStoryBusy(false);
+    if(error)notify(error.message);else{notify('Your story is live for 24 hours.');await refresh();}
+  }
+  async function markRead(notification){
+    if(notification.read_at)return;
+    const {error}=await supabase.from('user_notifications').update({read_at:new Date().toISOString()}).eq('id',notification.id).eq('user_id',userId);
+    if(!error)setNotifications(rows=>rows.map(n=>n.id===notification.id?{...n,read_at:new Date().toISOString()}:n));
+  }
+  async function savePreferences(){
+    const {error}=await supabase.from('notification_preferences').upsert({...preferences,user_id:userId,updated_at:new Date().toISOString()});
+    if(error)notify(error.message);else{notify('Notification preferences saved.');setPreferencesOpen(false);}
+  }
+  const storyGroups=useMemo(()=>{
+    const map=new Map();
+    for(const story of stories){if(!map.has(story.user_id))map.set(story.user_id,story);}
+    return [...map.values()];
+  },[stories]);
+
+  return <div className="social-hub">
+    <div className="social-toolbar">
+      <div><span className="kicker">YOUR WORLD. YOUR VIBE.</span><h1>Discover <em>your people.</em></h1><p>Stories, live rooms and moments from the community.</p></div>
+      <div className="social-toolbar-actions">
+        <button className="social-icon-button" onClick={()=>setPreferencesOpen(v=>!v)} title="Notification preferences"><Bell size={18}/></button>
+        <button className="social-icon-button social-notif-button" onClick={()=>setNotificationsOpen(v=>!v)} title="Notifications"><Bell size={18}/>{unread>0&&<i>{unread>99?'99+':unread}</i>}</button>
+        <button className="gold-btn compact" onClick={onCreatePost}><Plus size={16}/> Create</button>
+      </div>
+    </div>
+    {preferencesOpen&&<section className="social-panel"><div className="social-panel-head"><h2>Notification preferences</h2><button onClick={()=>setPreferencesOpen(false)}><X size={17}/></button></div><div className="social-pref-grid">{[['follows','New followers'],['posts','Posts'],['reels','Reels'],['stories','Stories'],['live_sessions','Live sessions'],['gifts','Gifts'],['likes_and_reactions','Likes and reactions'],['comments','Comments'],['messages','Messages'],['calls','Calls'],['system','Account and safety']].map(([key,label])=><label key={key}><span>{label}</span><input type="checkbox" checked={!!preferences[key]} onChange={e=>setPreferences(p=>({...p,[key]:e.target.checked}))}/></label>)}</div><button className="gold-btn compact" onClick={savePreferences}>Save preferences</button></section>}
+    {notificationsOpen&&<section className="social-panel social-notifications"><div className="social-panel-head"><h2>Notifications</h2><button onClick={()=>setNotificationsOpen(false)}><X size={17}/></button></div>{notifications.length?notifications.map(n=><button className={'social-notification '+(!n.read_at?'unread':'')} key={n.id} onClick={()=>void markRead(n)}><b>{n.title}</b><span>{n.body||n.notification_type}</span><small>{new Date(n.created_at).toLocaleString()}</small></button>):<p className="social-muted">Your notifications will appear here.</p>}</section>}
+    <section className="social-panel">
+      <div className="social-panel-head"><h2>Stories</h2><span>24-hour moments</span></div>
+      <div className="social-stories">
+        <button className="social-story own" onClick={()=>storyInput.current?.click()} disabled={storyBusy}><span className="social-story-ring"><span className="social-story-add"><Plus/></span></span><b>{storyBusy?'Uploading…':'Your story'}</b></button>
+        {storyGroups.map(s=><button className="social-story" key={s.id} onClick={()=>setStoryOpen(s)}><span className="social-story-ring"><img src={s.profiles?.avatar_url||''} alt=""/></span><b>{s.profiles?.display_name||'Member'}</b></button>)}
+        {storyGroups.length===0&&suggestions.slice(0,5).map(p=><button className="social-story suggestion" key={p.id} onClick={()=>void toggleFollow(p)}><span className="social-story-ring"><img src={p.avatar_url||''} alt=""/></span><b>Follow {p.display_name||'creator'}</b></button>)}
+      </div>
+      <input ref={storyInput} hidden type="file" accept="image/*,video/*" onChange={e=>{const file=e.target.files?.[0];if(file)void publishStory(file);e.target.value='';}}/>
+    </section>
+    <section className="social-panel">
+      <div className="social-panel-head"><h2><Radio size={19}/> Live now</h2><span>{liveRooms.length} public rooms</span></div>
+      {liveRooms.length?<div className="social-live-grid">{liveRooms.map(room=><article className="social-live-card" key={room.id}><div className="social-live-badge"><i/> LIVE</div><div className="social-live-author"><img src={room.profiles?.avatar_url||''} alt=""/><span><b>{room.profiles?.display_name||'Creator'}</b><small>{room.title}</small></span></div><button className="gold-btn compact" onClick={()=>onOpenLive(room)}>Join Live</button></article>)}</div>:<div className="social-empty-inline"><Radio size={20}/><span>No public Live right now. Follow creators to catch their next session.</span></div>}
+    </section>
+    <section className="social-panel">
+      <div className="social-panel-head"><h2><Users size={19}/> Suggested for you</h2><span>Discover creators beyond your follows</span></div>
+      {suggestions.length?<div className="social-suggestions">{suggestions.map(p=><article className="social-suggestion" key={p.id}><img src={p.avatar_url||''} alt=""/><div><b>{p.display_name||'TUNILOV member'}</b><small>{p.city||'Tunisia'} · {p.bio||'Discover their posts and stories'}</small></div><button className="outline-btn compact" onClick={()=>void toggleFollow(p)}><UserPlus size={15}/> Follow</button></article>)}</div>:<p className="social-muted">You are following everyone currently suggested. New creators will appear here as the community grows.</p>}
+    </section>
+    <section className="social-panel">
+      <div className="social-panel-head"><h2>Your feed</h2><span>Followed creators first · community discovery after</span></div>
+      {feed.length?feed.map(item=><article className="social-feed-card" key={item._kind+'-'+item.id}>
+        <div className="social-feed-author"><img src={item.profiles?.avatar_url||''} alt=""/><div><b>{item.profiles?.display_name||'TUNILOV member'}</b><small>{new Date(item.created_at).toLocaleString()} · {item._kind==='reel'?'Reel':'Post'}</small></div>{item.user_id!==userId&&<button className="outline-btn compact" onClick={()=>void toggleFollow({id:item.user_id,display_name:item.profiles?.display_name})}>{followedSet.has(item.user_id)?'Following':'Follow'}</button>}</div>
+        {item._kind==='reel'?<video src={item.video_url} controls playsInline preload="metadata"/>:item.media_type==='video'?<video src={item.media_url} controls playsInline preload="metadata"/>:<img className="social-feed-media" src={item.media_url} alt="Community post"/>}
+        {item.caption&&<p>{item.caption}</p>}
+        <div className="social-feed-actions"><button className={((item._kind==='reel'?likedReels:likedPosts).includes(item.id))?'liked':''} onClick={()=>void toggleLike(item)}><Heart size={18}/> {((item._kind==='reel'?likedReels:likedPosts).includes(item.id))?'Liked':'Like'}</button><button onClick={()=>void comment(item)}><MessageCircle size={18}/> Comment</button><button onClick={()=>{void navigator.clipboard?.writeText(location.origin+'/#'+item._kind+'/'+item.id);notify('Link copied if your browser allows clipboard access.');}}><Send size={17}/> Share</button></div>
+      </article>):<div className="social-empty-feed"><SparklesIcon/><h3>Your feed is getting started.</h3><p>Follow suggested creators, share your first post or watch Reels. TUNILOV will keep showing community discovery instead of leaving your feed empty.</p><button className="gold-btn compact" onClick={onCreatePost}><Plus size={16}/> Share a moment</button></div>}
+    </section>
+    {storyOpen&&<div className="social-story-viewer" onClick={()=>setStoryOpen(null)}><button className="social-story-close"><X/></button>{storyOpen.media_type==='video'?<video src={storyOpen.media_url} autoPlay controls playsInline/>:<img src={storyOpen.media_url} alt="Story"/>}<div><b>{storyOpen.profiles?.display_name||'TUNILOV member'}</b>{storyOpen.caption&&<p>{storyOpen.caption}</p>}</div></div>}
+  </div>;
+}
+function SparklesIcon(){return <Play size={28}/>;}
