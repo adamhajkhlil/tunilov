@@ -1,6 +1,6 @@
 # TUNILOV — Tunisian payment and creator-payout partner request
 
-TUNILOV is preparing a Tunisia-only launch. We are seeking a regulated partner for domestic TND payment acceptance and/or creator KYC and payouts.
+TUNILOV is preparing a Tunisia-only launch. We are seeking a regulated partner for creator KYC and Wafacash cash-pickup payouts in TND.
 
 **Proposed business model:** Tunisian residents use a social platform. Users may purchase virtual coins in TND and send virtual gifts. Eligible creators may accrue platform-accounting credits and request a domestic payout after provider identity verification. We will not offer international users, foreign-currency balances, international card acceptance or cross-border creator payouts in phase one.
 
