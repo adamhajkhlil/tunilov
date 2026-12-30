@@ -1,18 +1,22 @@
 /**
- * Approved TUNILOV monetization policy.
- *
- * This is configuration only: no payment collection, credit issuance, wallet
- * ledger, or provider payout is enabled by this file. Those flows must be
- * implemented server-side and connected to a verified payment provider.
+ * TUNILOV owner-approved Tunisia-first monetization policy.
+ * Conversion is fixed: 1,000 T Coins = 1 TND.
+ * Payment and payout operations remain disabled pending legal/provider approval.
  */
 export const MAX_DAILY_REWARDED_ADS = 10;
 
 export const monetizationPolicy = Object.freeze({
+  market: 'TN',
+  supportedCountries: Object.freeze(['TN']),
   currency: 'TND',
+  creditsPerTnd: 1000,
   topUpPlatformFeeRate: 0.10,
   providerWithdrawalCommissionRate: 0.20,
   minimumProviderWithdrawal: 100,
   payoutProviderFees: 'pass-through-at-actual-confirmed-cost',
+  internationalPaymentsEnabled: false,
+  domesticCardTopUpsEnabled: false,
+  d17TopUpsEnabled: false,
   paymentsEnabled: false,
   withdrawalsEnabled: false,
   creditPackages: Object.freeze([
@@ -35,7 +39,7 @@ export function calculateTopUp(packageTnd) {
 
 export function calculateProviderWithdrawal(grossTnd, actualPayoutFeeTnd = 0) {
   if (!Number.isFinite(grossTnd) || grossTnd < monetizationPolicy.minimumProviderWithdrawal) {
-    throw new Error('The minimum provider withdrawal is 100 TND.');
+    throw new Error('The minimum withdrawal is 100 TND.');
   }
   if (!Number.isFinite(actualPayoutFeeTnd) || actualPayoutFeeTnd < 0) {
     throw new Error('The confirmed payout fee must be a non-negative amount.');
