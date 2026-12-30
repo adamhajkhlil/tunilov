@@ -1,9 +1,7 @@
 /**
- * Approved TUNILOV monetization policy.
- *
- * Configuration only. It does not enable or implement payment collection,
- * credit issuance, KYC, wallet ledger writes, or provider payouts.
- * Those flows must remain server-gated and require contracted providers.
+ * TUNILOV owner-approved Tunisia-first monetization policy.
+ * Conversion is fixed: 1,000 T Coins = 1 TND.
+ * Payment and payout operations remain disabled pending legal/provider approval.
  */
 export const MAX_DAILY_REWARDED_ADS = 10;
 
@@ -12,8 +10,8 @@ export const monetizationPolicy = Object.freeze({
   supportedCountries: Object.freeze(['TN']),
   currency: 'TND',
   creditsPerTnd: 1000,
-  topUpPlatformFeeRate: 0.05,
-  providerWithdrawalCommissionRate: 0.10,
+  topUpPlatformFeeRate: 0.10,
+  providerWithdrawalCommissionRate: 0.20,
   minimumProviderWithdrawal: 100,
   payoutProviderFees: 'pass-through-at-actual-confirmed-cost',
   internationalPaymentsEnabled: false,
