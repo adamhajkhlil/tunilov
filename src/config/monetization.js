@@ -9,20 +9,20 @@ export const MAX_DAILY_REWARDED_ADS = 10;
 
 export const monetizationPolicy = Object.freeze({
   currency: 'TND',
-  topUpPlatformFeeRate: 0.05,
-  providerWithdrawalCommissionRate: 0.10,
-  minimumProviderWithdrawal: 20,
+  topUpPlatformFeeRate: 0.10,
+  providerWithdrawalCommissionRate: 0.20,
+  minimumProviderWithdrawal: 100,
   payoutProviderFees: 'pass-through-at-actual-confirmed-cost',
   paymentsEnabled: false,
   withdrawalsEnabled: false,
   creditPackages: Object.freeze([
-    { packageTnd: 10, credits: 1000 },
-    { packageTnd: 25, credits: 2550 },
-    { packageTnd: 50, credits: 5200 },
-    { packageTnd: 100, credits: 10500 },
-    { packageTnd: 200, credits: 21200 },
-    { packageTnd: 500, credits: 54000 },
-    { packageTnd: 1000, credits: 110000 }
+    { packageTnd: 10, credits: 10000 },
+    { packageTnd: 25, credits: 25000 },
+    { packageTnd: 50, credits: 50000 },
+    { packageTnd: 100, credits: 100000 },
+    { packageTnd: 200, credits: 200000 },
+    { packageTnd: 500, credits: 500000 },
+    { packageTnd: 1000, credits: 1000000 }
   ])
 });
 
@@ -35,7 +35,7 @@ export function calculateTopUp(packageTnd) {
 
 export function calculateProviderWithdrawal(grossTnd, actualPayoutFeeTnd = 0) {
   if (!Number.isFinite(grossTnd) || grossTnd < monetizationPolicy.minimumProviderWithdrawal) {
-    throw new Error('The minimum provider withdrawal is 20 TND.');
+    throw new Error('The minimum provider withdrawal is 100 TND.');
   }
   if (!Number.isFinite(actualPayoutFeeTnd) || actualPayoutFeeTnd < 0) {
     throw new Error('The confirmed payout fee must be a non-negative amount.');
