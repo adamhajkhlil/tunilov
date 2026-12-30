@@ -477,8 +477,8 @@ function App() {
     setLiveSession({room:updated,media:data,isHost:room.host_id===session.user.id});
   }
   async function leaveLiveRoom(){
+    if(liveSession?.room?.id)await supabase.rpc('record_live_participant_leave_for_me',{p_room_id:liveSession.room.id});
     if(liveSession?.isHost)await supabase.rpc('set_live_room_status',{p_room_id:liveSession.room.id,p_status:'ended'});
-    else if(liveSession?.room?.id)await supabase.rpc('record_live_participant_leave_for_me',{p_room_id:liveSession.room.id});
     setLiveSession(null);await loadLiveRooms();
   }
   async function requestLiveGuest(roomId){
