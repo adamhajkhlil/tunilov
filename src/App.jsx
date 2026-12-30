@@ -464,7 +464,7 @@ function App() {
     await loadWallet();
   }
   const giftEmoji={kitsune:'🦊',centaur:'🐎',pegasus:'🪽',phoenix:'🔥',griffin:'🦅',minotaur:'🐂',kraken:'🐙',hydra:'🐉',unicorn:'🦄',dragon:'🐲'};
-  const giftArt=(id)=>id==='kitsune'?<span>🦊</span>:<i className={'mythical-art art-'+id} style={{backgroundImage:'url('+import.meta.env.BASE_URL+'gifts/mythical-sprite.webp)'}}/>;
+  const giftArt=(id)=><i className={'mythical-art art-'+id} style={{backgroundImage:'url('+import.meta.env.BASE_URL+'gifts/tunilov-mythical-gifts-5x2.webp)'}}/>;
   async function sendLiveGift(roomId,gift){
     if(giftSending)return;setGiftSending(true);
     const {error:e}=await supabase.rpc('send_live_gift',{p_room_id:roomId,p_gift_id:gift.id,p_quantity:1,p_idempotency_key:crypto.randomUUID()});
