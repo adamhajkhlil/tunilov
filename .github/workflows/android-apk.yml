@@ -4,6 +4,8 @@ name: Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -37,8 +39,10 @@ jobs:
         env:
           VITE_ANDROID_BUILD_NUMBER: ${{ github.run_number }}
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.VITE_GOOGLE_WEB_CLIENT_ID }}
-          VITE_ADMOB_REWARDED_AD_UNIT_ID: ${{ secrets.ADMOB_REWARDED_AD_UNIT_ID || 'ca-app-pub-3940256099942544/5224354917' }}
-          VITE_ADMOB_TEST_MODE: ${{ (secrets.ADMOB_APP_ID == '' || secrets.ADMOB_REWARDED_AD_UNIT_ID == '') && 'true' || 'false' }}
+          VITE_ADMOB_REWARDED_EXTRA_SWIPE_ID: ${{ secrets.ADMOB_REWARDED_EXTRA_SWIPE_ID || 'ca-app-pub-3940256099942544/5224354917' }}
+          VITE_ADMOB_REWARDED_MESSAGE_REQUEST_ID: ${{ secrets.ADMOB_REWARDED_MESSAGE_REQUEST_ID || 'ca-app-pub-3940256099942544/5224354917' }}
+          VITE_ADMOB_REWARDED_PROFILE_BOOST_ID: ${{ secrets.ADMOB_REWARDED_PROFILE_BOOST_ID || 'ca-app-pub-3940256099942544/5224354917' }}
+          VITE_ADMOB_TEST_MODE: ${{ (secrets.ADMOB_APP_ID == '' || secrets.ADMOB_REWARDED_EXTRA_SWIPE_ID == '' || secrets.ADMOB_REWARDED_MESSAGE_REQUEST_ID == '' || secrets.ADMOB_REWARDED_PROFILE_BOOST_ID == '') && 'true' || 'false' }}
       - name: Add Android platform
         run: npx cap add android
       - name: Apply TUNILOV gold launcher icon
@@ -283,6 +287,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish APK release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: tunilov-android-${{ github.run_number }}
