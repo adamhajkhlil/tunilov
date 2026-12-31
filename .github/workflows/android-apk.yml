@@ -39,8 +39,10 @@ jobs:
         env:
           VITE_ANDROID_BUILD_NUMBER: ${{ github.run_number }}
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.VITE_GOOGLE_WEB_CLIENT_ID }}
-          VITE_ADMOB_REWARDED_AD_UNIT_ID: ${{ secrets.ADMOB_REWARDED_AD_UNIT_ID || 'ca-app-pub-3940256099942544/5224354917' }}
-          VITE_ADMOB_TEST_MODE: ${{ (secrets.ADMOB_APP_ID == '' || secrets.ADMOB_REWARDED_AD_UNIT_ID == '') && 'true' || 'false' }}
+          VITE_ADMOB_REWARDED_EXTRA_SWIPE_ID: ${{ secrets.ADMOB_REWARDED_EXTRA_SWIPE_ID || 'ca-app-pub-3940256099942544/5224354917' }}
+          VITE_ADMOB_REWARDED_MESSAGE_REQUEST_ID: ${{ secrets.ADMOB_REWARDED_MESSAGE_REQUEST_ID || 'ca-app-pub-3940256099942544/5224354917' }}
+          VITE_ADMOB_REWARDED_PROFILE_BOOST_ID: ${{ secrets.ADMOB_REWARDED_PROFILE_BOOST_ID || 'ca-app-pub-3940256099942544/5224354917' }}
+          VITE_ADMOB_TEST_MODE: ${{ (secrets.ADMOB_APP_ID == '' || secrets.ADMOB_REWARDED_EXTRA_SWIPE_ID == '' || secrets.ADMOB_REWARDED_MESSAGE_REQUEST_ID == '' || secrets.ADMOB_REWARDED_PROFILE_BOOST_ID == '') && 'true' || 'false' }}
       - name: Add Android platform
         run: npx cap add android
       - name: Apply TUNILOV gold launcher icon
