@@ -7,5 +7,12 @@
   "display": "standalone",
   "background_color": "#090909",
   "theme_color": "#d4aa45",
-  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "icons": [
+    {
+      "src": "./public/tunilov-logo-option3.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
 }

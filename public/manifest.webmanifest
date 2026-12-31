@@ -3,10 +3,16 @@
   "short_name": "TUNILOV",
   "description": "Find your vibe. Discover, share Reels, go Live and connect your way.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#100e19",
-  "theme_color": "#100e19",
+  "background_color": "#090909",
+  "theme_color": "#d4aa45",
   "icons": [
-    { "src": "./tunilov-logo-option3.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any maskable" }
+    {
+      "src": "./tunilov-logo-option3.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
   ]
 }
